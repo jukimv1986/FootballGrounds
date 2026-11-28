@@ -320,7 +320,7 @@ export function segmentedRow<T extends string | number>(o: SegmentedOptions<T>):
 
 // ----- misc
 
-/** "king's league" -> "King's League" */
+/** "sovereign league" -> "Sovereign League" */
 export function titleCase(s: string): string {
   return s.replace(/(^|[\s-])(\p{L})/gu, (_m, sep: string, c: string) => sep + c.toUpperCase());
 }

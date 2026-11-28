@@ -810,7 +810,8 @@ export class Match {
         if (diffuseTexture) {
           const identString = diffuseTexture.GetIdentString();
           if (identString.indexOf('ad_placeholder') === 0) {
-            tmesh[i].material.diffuseTexture = adboardSurfaces[Math.trunc(Math.floor(random(0, adboardSurfaces.length - 1.001)))];
+            // PORT: C++ used floor(random(0, n - 1.001)), which never picked the last file
+            tmesh[i].material.diffuseTexture = adboardSurfaces[Math.min(adboardSurfaces.length - 1, Math.floor(random(0, adboardSurfaces.length)))];
             tmesh[i].material.specular_amount = 0.2;
             tmesh[i].material.shininess = 0.1;
           }

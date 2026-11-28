@@ -1,6 +1,6 @@
 // Replacement for utils/database (SQLite). The original game queried SQL; the port keeps the same
-// tables as plain in-memory records loaded from databases/default/database.json (generated from the
-// original database.sqlite by scripts/convert-database.py).
+// tables as plain in-memory records loaded from databases/default/database.json (fictional leagues,
+// clubs and players, generated with their crests and kits by scripts/generate-database.mjs).
 //
 // The database is mutable: career mode registers generated clubs and players here so the match
 // engine can load them through the regular TeamData/PlayerData path.

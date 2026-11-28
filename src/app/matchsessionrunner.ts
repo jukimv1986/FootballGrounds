@@ -61,9 +61,8 @@ export const MATCH_ASSETS: readonly string[] = [
   'media/objects/stadiums',
   'media/textures',
   'media/sounds',
-  'media/menu/radar',
-  'media/menu/scoreboard_bg.png',
   'media/menu/tvlogo.png',
+  'media/menu/league.png',
   'databases/default/template_kit.png',
 ];
 

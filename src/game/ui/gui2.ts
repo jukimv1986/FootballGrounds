@@ -251,7 +251,7 @@ export class Gui2Image extends Gui2View {
     if (this.element) this.element.classList.add('gui2-image');
   }
 
-  /** path relative to the data root, e.g. "media/menu/radar/ball.png" */
+  /** path relative to the data root, e.g. "media/menu/league.png" */
   LoadImage(filename: string): void {
     if (this.element) {
       this.element.style.backgroundImage = `url("./data/${filename}")`;

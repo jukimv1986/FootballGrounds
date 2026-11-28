@@ -448,10 +448,10 @@ describe('TeamData / PlayerData', () => {
     const team = new TeamData(1);
     const record = db.GetTeam(1);
     expect(team.GetName()).toBe(record.name);
-    expect(team.GetShortName()).toBe('AJA');
+    expect(team.GetShortName()).toBe('LWD');
     expect(team.GetLogoUrl()).toBe('databases/default/' + record.logo_url);
     expect(team.GetKitUrl()).toBe('databases/default/' + record.kit_url);
-    expect(team.GetColor1().Equals(new Vector3(255, 50, 50))).toBe(true);
+    expect(team.GetColor1().Equals(new Vector3(0, 128, 128))).toBe(true);
     expect(team.GetColor2().Equals(new Vector3(255, 255, 255))).toBe(true);
     expect(team.GetDatabaseID()).toBe(1);
 

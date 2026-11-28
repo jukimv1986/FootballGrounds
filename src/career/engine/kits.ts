@@ -151,12 +151,16 @@ export function paintKit(ctx: CanvasRenderingContext2D, d: KitDesign): void {
     ctx.closePath();
     ctx.fill();
   }
-  // sponsor on the chest
+  // sponsor on the chest, outlined in the shirt color so it stays readable over stripes and sashes
   if (d.sponsor) {
-    ctx.fillStyle = css(contrast(d.shirt), 0.92);
     ctx.font = 'bold 40px "Alegreya Sans", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = css(d.shirt);
+    ctx.strokeText(d.sponsor.toUpperCase(), 256, 170, 250);
+    ctx.fillStyle = css(contrast(d.shirt), 0.92);
     ctx.fillText(d.sponsor.toUpperCase(), 256, 170, 250);
   }
   // shorts (front + back) with a side stripe

@@ -211,7 +211,7 @@ async function Main(): Promise<void> {
   for (const dir of dirs) {
     await FileSystem.PreloadDirectory(dir, (done, total) => Status(`loading ${dir} ${done}/${total}`));
   }
-  const kitFiles = ['databases/default/images_teams/premierleague/arsenal_kit_01.png', 'databases/default/images_teams/premierleague/manchesterunited_kit_02.png'];
+  const kitFiles = ['databases/default/images_teams/sovereignleague/ravensbury_kit_01.png', 'databases/default/images_teams/sovereignleague/northmoor_kit_02.png'];
   await FileSystem.Preload(kitFiles);
   const loadMs = performance.now() - loadStart;
 

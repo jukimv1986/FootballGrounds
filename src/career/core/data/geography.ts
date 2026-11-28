@@ -91,7 +91,7 @@ export const COUNTRIES: CountryDef[] = [
     dbCountryId: 1,
     demonym: 'English',
     clubPatterns: ['{c} United', '{c} City', '{c} Town', '{c} Rovers', '{c} Athletic', '{c} Albion', '{c} Wanderers', 'AFC {c}', '{c} County', '{c} Borough'],
-    leagueNames: ["King's League", 'The Championship'],
+    leagueNames: ['Sovereign League', 'Sovereign Division'],
     cupName: 'Kingdom Cup',
     strength: 1.0,
     winterBreak: false,
@@ -132,7 +132,7 @@ export const COUNTRIES: CountryDef[] = [
     dbCountryId: 2,
     demonym: 'German',
     clubPatterns: ['FC {c}', 'SV {c}', 'VfB {c}', 'Eintracht {c}', 'Fortuna {c}', 'SpVgg {c}', '1. FC {c}', 'TSV {c}', 'VfL {c}', 'Union {c}'],
-    leagueNames: ['Fussball League', '2. Fussball League'],
+    leagueNames: ['Adlerliga', '2. Adlerliga'],
     cupName: 'Pokal',
     strength: 0.95,
     winterBreak: true,
@@ -141,8 +141,8 @@ export const COUNTRIES: CountryDef[] = [
     colors: [[255, 255, 255], [20, 20, 20]],
     language: 'German',
     cities: [
-      { name: 'Munich', cost: 1.45, size: 0.8, blurb: 'Beer gardens, Alps on the horizon and a hunger for trophies.' },
-      { name: 'Dortmund', cost: 0.95, size: 0.55, blurb: 'Coal, steel and the famous yellow wall.' },
+      { name: 'Munich', cost: 1.45, size: 0.8, blurb: 'Beer gardens, river surfers and the Alps on the horizon.' },
+      { name: 'Dortmund', cost: 0.95, size: 0.55, blurb: 'Coal, steel and terraces that never sit down.' },
       { name: 'Berlin', cost: 1.2, size: 1, blurb: 'Capital of techno, history and a football scene finding itself.' },
       { name: 'Hamburg', cost: 1.25, size: 0.8, coastal: true, blurb: 'Harbour city with a legendary nightlife district.' },
       { name: 'Cologne', cost: 1.1, size: 0.7, blurb: 'Cathedral, carnival and goats.' },
@@ -169,7 +169,7 @@ export const COUNTRIES: CountryDef[] = [
     dbCountryId: 3,
     demonym: 'Dutch',
     clubPatterns: ['FC {c}', 'SC {c}', 'VV {c}', 'Sparta {c}', '{c} Boys', 'Go Ahead {c}', 'RKC {c}', 'SV {c}', 'Quick {c}', 'Vitesse {c}'],
-    leagueNames: ['Voetbalcompetitie', 'Eerste Divisie'],
+    leagueNames: ['Polderliga', 'Tweede Polderliga'],
     cupName: 'Beker',
     strength: 0.78,
     winterBreak: true,
@@ -178,8 +178,8 @@ export const COUNTRIES: CountryDef[] = [
     colors: [[255, 120, 0], [255, 255, 255]],
     language: 'Dutch',
     cities: [
-      { name: 'Amsterdam', cost: 1.45, size: 0.8, blurb: 'Canals, bikes and the most famous academy philosophy in the world.' },
-      { name: 'Eindhoven', cost: 1.05, size: 0.45, blurb: 'Tech city built around a light-bulb factory and its club.' },
+      { name: 'Amsterdam', cost: 1.45, size: 0.8, blurb: 'Canals, bikes and a city that argues about football in every café.' },
+      { name: 'Eindhoven', cost: 1.05, size: 0.45, blurb: 'Design and tech city with a laid-back student vibe.' },
       { name: 'Rotterdam', cost: 1.1, size: 0.7, coastal: true, blurb: 'Port city of no-nonsense workers and bold architecture.' },
       { name: 'The Hague', cost: 1.15, size: 0.6, coastal: true, blurb: 'Diplomats, dunes and a fierce local crowd.' },
       { name: 'Utrecht', cost: 1.2, size: 0.5, blurb: 'A student city of canals and cafés.' },
@@ -204,7 +204,7 @@ export const COUNTRIES: CountryDef[] = [
     dbCountryId: 4,
     demonym: 'Spanish',
     clubPatterns: ['Real {c}', '{c} CF', 'Atlético {c}', 'CD {c}', 'UD {c}', 'Deportivo {c}', 'Racing {c}', 'SD {c}', 'Sporting {c}', 'CF {c}'],
-    leagueNames: ['La Liga', 'Segunda'],
+    leagueNames: ['Liga Dorada', 'Liga Plata'],
     cupName: 'Copa de la Corona',
     strength: 0.98,
     winterBreak: false,
@@ -213,8 +213,8 @@ export const COUNTRIES: CountryDef[] = [
     colors: [[200, 20, 30], [255, 200, 0]],
     language: 'Spanish',
     cities: [
-      { name: 'Madrid', cost: 1.3, size: 1, blurb: 'The capital: late dinners, royal expectations and white-hot pressure.' },
-      { name: 'Barcelona', cost: 1.35, size: 0.9, coastal: true, blurb: 'Beaches, Gaudí and a club that is more than a club.' },
+      { name: 'Madrid', cost: 1.3, size: 1, blurb: 'The capital: late dinners, grand avenues and white-hot pressure.' },
+      { name: 'Barcelona', cost: 1.35, size: 0.9, coastal: true, blurb: 'Beaches, Gaudí and football talk on every terrace bar.' },
       { name: 'Valencia', cost: 1.0, size: 0.65, coastal: true, blurb: 'Paella, fireworks and a steep, roaring stadium.' },
       { name: 'Seville', cost: 0.95, size: 0.65, blurb: 'Flamenco, heat and the fiercest derby in Spain.' },
       { name: 'Bilbao', cost: 1.1, size: 0.5, coastal: true, blurb: 'Basque pride and a cathedral of football.' },
@@ -364,14 +364,14 @@ export const ALL_NATION_KEYS = [...COUNTRIES.map((c) => c.key), ...NATIONS.map((
 
 /** cities the shipped database clubs belong to (database team id -> city) */
 export const DB_CLUB_CITY: Record<number, string> = {
-  1: 'Amsterdam',
-  2: 'London',
-  3: 'Barcelona',
-  4: 'Munich',
-  5: 'Dortmund',
-  6: 'Manchester',
-  7: 'Eindhoven',
-  8: 'Madrid',
+  1: 'Utrecht', // SC Lindewaard
+  2: 'London', // Ravensbury Athletic
+  3: 'Valencia', // CD Montealto
+  4: 'Stuttgart', // 1. FC Silberbach
+  5: 'Hamburg', // SC Eichenfeld
+  6: 'Sheffield', // Northmoor Rovers
+  7: 'Rotterdam', // FC Kroondijk
+  8: 'Seville', // Villaserena CF
 };
 
 /**

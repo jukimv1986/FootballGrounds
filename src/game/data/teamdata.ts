@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/data/teamdata.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import { Vector3 } from '../../engine/base/math/vector3';
-import { clamp } from '../../engine/base/math/bluntmath';
+import { clamp } from '../../engine/base/math/mathutils';
 import { Properties } from '../../engine/base/properties';
 import { assert } from '../../engine/base/assert';
 import { GetVectorFromString, atof, int_to_str, real_to_str } from '../../engine/base/utils';

@@ -121,8 +121,8 @@ export function createTitleScreen(): Screen {
         h(
           'div',
           { class: 'title-credit' },
-          h('img', { class: 'title-credit-logo', src: dataUrl('media/menu/main/title01.png'), alt: 'Gameplay Football', draggable: 'false' }),
-          h('span', {}, `v${APP_VERSION} · powered by Gameplay Football`),
+          h('img', { class: 'title-credit-logo', src: dataUrl('media/menu/main/title01.png'), alt: 'Mandarina Games', draggable: 'false' }),
+          h('span', {}, `v${APP_VERSION} · © 2026 Mandarina Games`),
         ),
       ),
     ),

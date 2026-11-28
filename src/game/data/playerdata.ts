@@ -3,7 +3,7 @@
 import { Properties } from '../../engine/base/properties';
 import { assert } from '../../engine/base/assert';
 import { atof, tokenize } from '../../engine/base/utils';
-import { cround, random } from '../../engine/base/math/bluntmath';
+import { cround, random } from '../../engine/base/math/mathutils';
 import { XMLLoader } from '../../engine/utils/xmlloader';
 import { GetRoleFromString, type e_PlayerRole } from '../gamedefines';
 import { CalculateStat, e_DevelopmentCurveType } from '../footballutils';

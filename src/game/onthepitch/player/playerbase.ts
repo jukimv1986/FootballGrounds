@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/onthepitch/player/playerbase.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import type { Vector3 } from '../../../engine/base/math/vector3';
-import { clamp, type radian } from '../../../engine/base/math/bluntmath';
+import { clamp, type radian } from '../../../engine/base/math/mathutils';
 import { real_to_str } from '../../../engine/base/utils';
 import { Log, e_LogType } from '../../../engine/base/log';
 import type { Node } from '../../../engine/scene/node';

@@ -5,7 +5,7 @@
 // the switch button move him to another player. With no lock set (-1, the default) everything behaves as the original.
 
 import type { Vector3 } from '../../engine/base/math/vector3';
-import { clamp } from '../../engine/base/math/bluntmath';
+import { clamp } from '../../engine/base/math/mathutils';
 import { assert } from '../../engine/base/assert';
 import { Log, e_Notice } from '../../engine/base/log';
 import { int_to_str } from '../../engine/base/utils';

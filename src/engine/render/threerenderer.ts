@@ -1,4 +1,4 @@
-// Three.js rendering backend for the ported Blunted2 scene graph. Replaces the C++ OpenGL 3 deferred
+// Three.js rendering backend for the engine's scene graph. Replaces the C++ OpenGL 3 deferred
 // renderer (GameplayFootball src/systems/graphics/**): every frame the engine Node tree (Scene3D) is walked and
 // mirrored into a flat THREE.Scene, then rendered with forward shading that reproduces the original
 // lighting model (see shaders.ts).

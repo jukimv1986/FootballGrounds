@@ -4,7 +4,7 @@ import type { AABB } from '../../engine/base/geometry/aabb';
 import { Line } from '../../engine/base/geometry/line';
 import { Triangle } from '../../engine/base/geometry/triangle';
 import { Vector3, Quaternion } from '../../engine/base/math/vector3';
-import { clamp, cround, NormalizedClamp, pi, random, signSide, type radian } from '../../engine/base/math/bluntmath';
+import { clamp, cround, NormalizedClamp, pi, random, signSide, type radian } from '../../engine/base/math/mathutils';
 import { assert } from '../../engine/base/assert';
 import { CircularBuffer } from '../../engine/base/circularbuffer';
 import { Log, e_Notice } from '../../engine/base/log';

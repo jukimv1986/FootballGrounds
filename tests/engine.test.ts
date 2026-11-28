@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from 'vitest';
 import { installDiskFileSystem } from './helpers';
 import { Vector3, Quaternion } from '../src/engine/base/math/vector3';
-import { pi } from '../src/engine/base/math/bluntmath';
+import { pi } from '../src/engine/base/math/mathutils';
 import { ResourceManagerPool } from '../src/engine/managers/resourcemanagerpool';
 import { ObjectLoader } from '../src/engine/utils/objectloader';
 import { XMLLoader } from '../src/engine/utils/xmlloader';

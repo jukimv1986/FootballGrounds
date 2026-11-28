@@ -55,7 +55,7 @@ const BACKGROUNDS = {
   plain: '',
 };
 
-/** full-screen background (original menu art, darkened) behind a screen */
+/** full-screen background (menu art, darkened) behind a screen */
 export function backgroundLayer(kind: 'city' | 'stadium' | 'plain'): HTMLElement {
   const img = BACKGROUNDS[kind];
   return h(

@@ -4,4 +4,3 @@ dist/
 .vscode/
 *.log
 test-results/
-legacy/build/

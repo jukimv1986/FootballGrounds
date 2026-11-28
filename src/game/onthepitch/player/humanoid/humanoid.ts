@@ -13,7 +13,7 @@
 import { assert } from '../../../../engine/base/assert';
 import { Line } from '../../../../engine/base/geometry/line';
 import { Log, e_FatalError, e_Warning } from '../../../../engine/base/log';
-import { ModulateIntoRange, NormalizedClamp, clamp, curve, pi, random, signSide, type radian } from '../../../../engine/base/math/bluntmath';
+import { ModulateIntoRange, NormalizedClamp, clamp, curve, pi, random, signSide, type radian } from '../../../../engine/base/math/mathutils';
 import { Quaternion, Vector3 } from '../../../../engine/base/math/vector3';
 import { GetVectorFromString, atof, atoi, int_to_str, real_to_str } from '../../../../engine/base/utils';
 import type { Node } from '../../../../engine/scene/node';

@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/onthepitch/player/controller/strategies/offtheball/goalie_default.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import { Vector3 } from '../../../../../../engine/base/math/vector3';
-import { NormalizedClamp, clamp } from '../../../../../../engine/base/math/bluntmath';
+import { NormalizedClamp, clamp } from '../../../../../../engine/base/math/mathutils';
 import { Line } from '../../../../../../engine/base/geometry/line';
 import { distanceToVelocityMultiplier, idleVelocity, pitchHalfH, pitchHalfW, sprintVelocity, walkVelocity } from '../../../../../gamedefines';
 import type { MentalImage } from '../../../../AIsupport/mentalimage';

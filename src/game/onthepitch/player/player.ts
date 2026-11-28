@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/onthepitch/player/player.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import { Vector3 } from '../../../engine/base/math/vector3';
-import { NormalizedClamp, clamp, cround, random } from '../../../engine/base/math/bluntmath';
+import { NormalizedClamp, clamp, cround, random } from '../../../engine/base/math/mathutils';
 import { int_to_str } from '../../../engine/base/utils';
 import { assert } from '../../../engine/base/assert';
 import type { Node } from '../../../engine/scene/node';

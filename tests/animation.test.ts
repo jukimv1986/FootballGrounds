@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll, vi } from 'vitest';
 import { installDiskFileSystem } from './helpers';
 import { Vector3, Quaternion } from '../src/engine/base/math/vector3';
-import { ModulateIntoRange, cround, pi } from '../src/engine/base/math/bluntmath';
+import { ModulateIntoRange, cround, pi } from '../src/engine/base/math/mathutils';
 import { GetVectorFromString, atof } from '../src/engine/base/utils';
 import { FileSystem } from '../src/engine/managers/filesystem';
 import { Scene3D } from '../src/engine/scene/scene3d';

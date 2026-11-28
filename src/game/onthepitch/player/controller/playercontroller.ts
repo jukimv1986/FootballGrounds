@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/onthepitch/player/controller/playercontroller.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import { Vector3 } from '../../../../engine/base/math/vector3';
-import { NormalizedClamp, clamp, curve, pi } from '../../../../engine/base/math/bluntmath';
+import { NormalizedClamp, clamp, curve, pi } from '../../../../engine/base/math/mathutils';
 import { Line } from '../../../../engine/base/geometry/line';
 import { assert } from '../../../../engine/base/assert';
 import {

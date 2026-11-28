@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/onthepitch/referee.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import { Vector3 } from '../../engine/base/math/vector3';
-import { clamp, NormalizedClamp } from '../../engine/base/math/bluntmath';
+import { clamp, NormalizedClamp } from '../../engine/base/math/mathutils';
 import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
 import { Sound } from '../../engine/scene/objects/sound';
 import type { Scene3D } from '../../engine/scene/scene3d';

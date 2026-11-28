@@ -681,7 +681,28 @@ img.crest { filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5)); }
 .credit--credit { color: rgb(200, 200, 255); font-family: var(--font); }
 .credit--space { height: 1.5em; }
 .credits-foot { position: absolute; left: 0; right: 0; bottom: 0; }
-.credits-foot > .btn { margin-left: auto; }
+.credits-foot .btn { white-space: nowrap; }
+
+/* ---------------------------------------------------------------- open-source licenses */
+
+.screen--licenses .screen-body { width: 100%; max-width: 900px; margin: 0 auto; }
+.licenses-panel { padding: 20px 22px; }
+.licenses-intro { margin: 0 0 18px; font-family: var(--font-body); font-size: 15px; line-height: 1.6; color: var(--text-dim); }
+.license-entry { padding: 14px 0; border-top: 1px solid var(--line); }
+.license-name { margin: 0 0 4px; font-family: var(--font-display); font-weight: 900; font-size: 20px; letter-spacing: 0.04em; color: var(--text); }
+.license-use { margin: 0 0 8px; font-family: var(--font-body); font-size: 14px; line-height: 1.5; color: var(--text-dim); }
+.license-meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 0; font-size: 14px; }
+.license-meta dt { color: var(--text-faint); font-family: var(--font-display); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; padding-top: 2px; }
+.license-meta dd { margin: 0; font-family: var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.license-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; font-size: 14px; }
+.license-links a, .licenses-notice a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.license-links a:hover, .license-links a:focus-visible, .licenses-notice a:hover, .licenses-notice a:focus-visible { text-decoration: underline; }
+.licenses-notice { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
+@media (max-width: 560px) {
+  .licenses-panel { padding: 16px; }
+  .license-meta { grid-template-columns: 1fr; }
+  .license-meta dd { margin-bottom: 6px; }
+}
 
 /* ---------------------------------------------------------------- error panel (outside #app) */
 

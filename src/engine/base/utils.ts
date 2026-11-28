@@ -1,7 +1,7 @@
 // Based on the upstream engine's base/utils.
 
 import { Vector3, Quaternion } from './math/vector3';
-import { pi } from './math/bluntmath';
+import { pi } from './math/mathutils';
 
 // ----- generic tree structure (used by the .ase loader)
 

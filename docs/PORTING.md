@@ -1,14 +1,17 @@
-# Porting guide: GameplayFootball C++ → TypeScript
+# Engine code conventions
 
-The original C++ code lives in `legacy/src/`. The TypeScript port lives in `src/`. This guide
-defines the conventions every ported module must follow, so modules ported independently fit
-together without renaming.
+Football Career's match engine (`src/engine`, `src/game`) is an evolution of the open-source
+GameplayFootball game: it started as a faithful TypeScript port of its C++ code. The upstream
+C++ sources are at [vi3itor/GameplayFootball](https://github.com/vi3itor/GameplayFootball)
+(`src/`); this repository also kept a copy under `legacy/` until it was removed (it is still in
+the git history). This guide defines the conventions the engine code follows, so code derived
+from the upstream sources stays comparable with them.
 
 ## 1. Where things go
 
-| C++ (legacy/src/…)                         | TypeScript (src/…)                          |
+| upstream C++ (src/…)                       | TypeScript (src/…)                          |
 |--------------------------------------------|---------------------------------------------|
-| `base/`, `scene/`, `types/`, `managers/`, `loaders/`, `utils/xmlloader`, `utils/objectloader` (Blunted2 engine) | `blunted/…` — **already ported**, do not re-port |
+| `base/`, `scene/`, `types/`, `managers/`, `loaders/`, `utils/xmlloader`, `utils/objectloader` (upstream engine) | `engine/…` — **already ported**, do not re-port |
 | `gamedefines.{hpp,cpp}`                    | `game/gamedefines.ts` — **already ported**   |
 | `main.{hpp,cpp}` (GetScene3D(), GetConfiguration(), …) | `game/globals.ts` — **already ported** |
 | `hid/ihidevice.hpp`                        | `game/hid/ihidevice.ts` — **already ported** |
@@ -28,11 +31,11 @@ their header.
 **Keep every C++ identifier unchanged**: class names, method names (PascalCase: `GetPosition`),
 member names (`spatialState`, `buf_nameCaptionShowCondition`), free function names, enum names
 and enumerator names. This is what lets modules ported in parallel call each other, and it keeps
-the port diffable against `legacy/`.
+the code diffable against the upstream sources.
 
 - Enums: `enum e_Velocity { e_Velocity_Idle, … }` → `export enum e_Velocity { e_Velocity_Idle, … }`,
   used fully qualified: `e_Velocity.e_Velocity_Idle`.
-- `Object` (blunted) is called `BaseObject` in TS (clashes with the JS global).
+- `Object` (engine) is called `BaseObject` in TS (clashes with the JS global).
 - Access modifiers as in C++ (`public`/`protected`/`private`). If another class needs something
   C++ reached through `friend`, make it public and add `// PORT: public (was friend)`.
 - Overloaded C++ methods: merge into one TS method with optional/union parameters when possible.
@@ -42,7 +45,7 @@ the port diffable against `legacy/`.
 ## 3. Values, references and copies (read this twice)
 
 ### Vector3 / Quaternion are immutable
-`src/blunted/base/math/vector3.ts` — `coords`/`elements` are readonly tuples and there are no
+`src/engine/base/math/vector3.ts` — `coords`/`elements` are readonly tuples and there are no
 mutating methods. The compiler rejects in-place mutation, so convert every mutation to rebinding:
 
 | C++                                   | TS                                              |
@@ -97,22 +100,22 @@ modified afterwards**, clone it. Give ported structs a `Clone()` method (see `Pl
 | `std::vector`, `std::list`, `std::deque` | `Array` (`.at(i)`→`[i]`, `.size()`→`.length`, `push_back`→`push`, `erase`→`splice`) |
 | `std::map<K, V>`             | `Map<K, V>`. Iteration order matters in C++ (sorted by key): sort keys when iterating if the order affects behaviour. `std::map<Vector3, …>` → `Map<string, …>` keyed with `v.Key()` (or `Float32Key` for Float32Array data) |
 | `std::sort(b, e, less)` / `list.sort(less)` | `arr.sort((a, b) => (less(a, b) ? -1 : less(b, a) ? 1 : 0))` |
-| `boost::circular_buffer<T>`  | `CircularBuffer<T>` (`blunted/base/circularbuffer.ts`) |
+| `boost::circular_buffer<T>`  | `CircularBuffer<T>` (`engine/base/circularbuffer.ts`) |
 | `boost::signals2`, mutexes, `Lockable<T>`, threads | gone: single-threaded. `Lockable<T> x` → plain field; `x.GetData()`/`x->` → the field |
-| `assert(x)`                  | `assert(x)` from `blunted/base/assert.ts` |
+| `assert(x)`                  | `assert(x)` from `engine/base/assert.ts` |
 | `printf` debugging           | drop, or `console.debug` behind `Verbose()` |
 | `fabs sqrt pow sin cos atan2 floor ceil std::min std::max` | `Math.*` |
-| `round(x)`                   | `cround(x)` (bluntmath) — C rounds halves away from zero |
+| `round(x)`                   | `cround(x)` (mathutils) — C rounds halves away from zero |
 | `(int)x`, int division       | `Math.trunc(x)`, `Math.trunc(a / b)` — watch integer division of ints! |
 | `x % y` on ints              | `%` (same sign semantics as C) |
 | float literals `0.5f`        | `0.5` |
 | `unsigned long time_ms`      | `number` |
-| `std::string` ops            | JS strings; `int_to_str`, `real_to_str`, `tokenize`, `atof`, `atoi` in `blunted/base/utils.ts` |
+| `std::string` ops            | JS strings; `int_to_str`, `real_to_str`, `tokenize`, `atof`, `atoi` in `engine/base/utils.ts` |
 
 ## 5. Engine services
 
 - Math helpers (`clamp`, `NormalizedClamp`, `random`, `fastrandom`, `curve`, `ModulateIntoRange`,
-  `signSide`, `pi`, `radian`): `blunted/base/math/bluntmath.ts`.
+  `signSide`, `pi`, `radian`): `engine/base/math/mathutils.ts`.
 - Globals: `GetScene3D()`, `GetConfiguration()`, `GetMenuTask()`, `GetDB()`, `GetControllers()`,
   `IsReleaseVersion()`, `Verbose()`, `SuperDebug()`, `GetDebugMode()`, `e_DebugMode`, debug pilons,
   `EnvironmentManager.GetInstance().GetTime_ms()`, `GetScheduler().GetTaskSequenceInfo('game')`,
@@ -131,10 +134,10 @@ modified afterwards**, clone it. Give ported structs a `Clone()` method (see `Pl
 - Geometry data: `MaterializedTriangleMesh.vertices` is a `Float32Array` with 5 blocks
   (positions, normals, texcoords, tangents, bitangents) of `verticesDataSize / 5` floats each,
   exactly as in C++. `GetTriangleMeshElementCount()` returns 5.
-- Surfaces (textures): `Surface` in `blunted/scene/resources/surface.ts` (RGBA pixel buffer).
+- Surfaces (textures): `Surface` in `engine/scene/resources/surface.ts` (RGBA pixel buffer).
   Call `surface.MarkDirty()` after writing `surface.data`.
 - Files: `FileSystem.GetText(path)`, `FileSystem.ListFiles(dir)` (replaces DirectoryParser),
-  `file_to_string`, `file_to_vector` in `blunted/managers/filesystem.ts`. Paths are relative to
+  `file_to_string`, `file_to_vector` in `engine/managers/filesystem.ts`. Paths are relative to
   the data root, as in C++ (`media/animations/…`). Everything is preloaded before a match starts,
   so these calls are synchronous.
 - Keyboard: `UserEventManager.GetInstance().GetKeyboardState(SDLK_F1)` (`game/hid/usereventmanager.ts`).
@@ -145,7 +148,7 @@ modified afterwards**, clone it. Give ported structs a `Clone()` method (see `Pl
 ## 6. Style
 
 - Header comment on every ported file:
-  `// Port of <legacy path>. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).`
+  `// Based on GameplayFootball <upstream path>. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).`
 - Keep the original comments that explain behaviour; drop commented-out dead code.
 - Mark every intentional deviation from the C++ behaviour with a `// PORT:` comment.
 - Use `import type` for imports only used as types. Classes form cycles (Match ↔ Team ↔ Player);

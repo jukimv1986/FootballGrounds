@@ -12,7 +12,7 @@
 // exactly the same expressions as the original.
 
 import { Vector3 } from '../../../engine/base/math/vector3';
-import { NormalizedClamp, clamp, cround, curve, pi, signSide, type radian } from '../../../engine/base/math/bluntmath';
+import { NormalizedClamp, clamp, cround, curve, pi, signSide, type radian } from '../../../engine/base/math/mathutils';
 import { Line } from '../../../engine/base/geometry/line';
 import { assert } from '../../../engine/base/assert';
 import {

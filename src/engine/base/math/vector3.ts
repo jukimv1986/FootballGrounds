@@ -15,7 +15,7 @@
 //   Vector3 v = quat;  ->  Vector3.FromQuaternion(quat)
 //   Quaternion q = vec ->  Quaternion.FromVector(vec)
 
-import { ModulateIntoRange, clamp, pi, signSide, type radian, type real } from './bluntmath';
+import { ModulateIntoRange, clamp, pi, signSide, type radian, type real } from './mathutils';
 
 export type Coords3 = readonly [number, number, number];
 export type Elements4 = readonly [number, number, number, number];

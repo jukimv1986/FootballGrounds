@@ -4,7 +4,7 @@
 // GetBallControlVector/GetTrapVector return { result, xRot, yRot } and GetShotVector returns { result, xRot, yRot, zRot }.
 
 import { assert } from '../../../../engine/base/assert';
-import { NormalizedClamp, clamp, curve, pi, random, signSide, type radian } from '../../../../engine/base/math/bluntmath';
+import { NormalizedClamp, clamp, curve, pi, random, signSide, type radian } from '../../../../engine/base/math/mathutils';
 import { Vector3 } from '../../../../engine/base/math/vector3';
 import { atof } from '../../../../engine/base/utils';
 import {

@@ -2,7 +2,7 @@
 
 import { AABB } from '../../engine/base/geometry/aabb';
 import { Vector3 } from '../../engine/base/math/vector3';
-import { cround } from '../../engine/base/math/bluntmath';
+import { cround } from '../../engine/base/math/mathutils';
 import { int_to_str } from '../../engine/base/utils';
 import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
 import { Node } from '../../engine/scene/node';

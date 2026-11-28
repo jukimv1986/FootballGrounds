@@ -1,4 +1,4 @@
-// Based on the upstream engine's base/math/bluntmath.{hpp,cpp}.
+// Math helpers of the engine. Based on the upstream engine's base/math/bluntmath.{hpp,cpp}.
 // Original: written by bastiaan konings schuiling 2008 - 2014 (public domain / Apache-2.0).
 
 export type real = number;

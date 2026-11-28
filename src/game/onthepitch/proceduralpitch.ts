@@ -8,7 +8,7 @@
 //
 // PORT: the SDL pixel format is gone; "Uint32" colors are packed as 0xRRGGBB (see SDL_MapRGB()).
 
-import { clamp, curve, fastrandom, NormalizedClamp, pi, random, cround, type radian } from '../../engine/base/math/bluntmath';
+import { clamp, curve, fastrandom, NormalizedClamp, pi, random, cround, type radian } from '../../engine/base/math/mathutils';
 import { Log, e_Notice, e_Warning } from '../../engine/base/log';
 import { int_to_str } from '../../engine/base/utils';
 import { FileSystem } from '../../engine/managers/filesystem';

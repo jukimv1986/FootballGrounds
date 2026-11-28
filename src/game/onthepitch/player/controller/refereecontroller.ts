@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/onthepitch/player/controller/refereecontroller.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import { Vector3 } from '../../../../engine/base/math/vector3';
-import { clamp } from '../../../../engine/base/math/bluntmath';
+import { clamp } from '../../../../engine/base/math/mathutils';
 import {
   ForceSpot,
   PlayerCommand,

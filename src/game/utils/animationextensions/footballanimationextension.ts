@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/utils/animationextensions/footballanimationextension.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import { Vector3, Quaternion } from '../../../engine/base/math/vector3';
-import { cround, type radian } from '../../../engine/base/math/bluntmath';
+import { cround, type radian } from '../../../engine/base/math/mathutils';
 import { atof, atoi, int_to_str, real_to_str } from '../../../engine/base/utils';
 import { SortedIntMap, type Animation } from '../animation';
 import { AnimationExtension } from './animationextension';

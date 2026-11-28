@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/onthepitch/teamAIcontroller.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import { Vector3 } from '../../engine/base/math/vector3';
-import { NormalizedClamp, clamp, cround, curve, pi, random } from '../../engine/base/math/bluntmath';
+import { NormalizedClamp, clamp, cround, curve, pi, random } from '../../engine/base/math/mathutils';
 import { Line } from '../../engine/base/geometry/line';
 import { Properties } from '../../engine/base/properties';
 import { assert } from '../../engine/base/assert';

@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/onthepitch/player/controller/strategies/offtheball/default_def.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import type { Vector3 } from '../../../../../../engine/base/math/vector3';
-import { NormalizedClamp, clamp, curve } from '../../../../../../engine/base/math/bluntmath';
+import { NormalizedClamp, clamp, curve } from '../../../../../../engine/base/math/mathutils';
 import { distanceToVelocityMultiplier, sprintVelocity } from '../../../../../gamedefines';
 import type { MentalImage } from '../../../../AIsupport/mentalimage';
 import { AI_GetMindSet } from '../../../../AIsupport/AIfunctions';

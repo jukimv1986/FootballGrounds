@@ -2,7 +2,7 @@
 // PORT: renamed to footballutils.ts (avoids clashing with the utils/ directory).
 
 import { Vector3, Quaternion } from '../engine/base/math/vector3';
-import { NormalizedClamp, clamp, cround, curve, pi, type radian } from '../engine/base/math/bluntmath';
+import { NormalizedClamp, clamp, cround, curve, pi, type radian } from '../engine/base/math/mathutils';
 import { CircularBuffer } from '../engine/base/circularbuffer';
 import { assert } from '../engine/base/assert';
 import { Log, e_FatalError } from '../engine/base/log';

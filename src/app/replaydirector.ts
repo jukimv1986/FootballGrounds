@@ -4,7 +4,7 @@
 // replaymenu.cpp, gamepage.cpp). This reproduces that flow for the browser runtime; the pass or
 // shot button skips the replay.
 
-import { clamp } from '../engine/base/math/bluntmath';
+import { clamp } from '../engine/base/math/mathutils';
 import { GetControllers, GetScheduler } from '../game/globals';
 import { e_ButtonFunction } from '../game/hid/ihidevice';
 import type { Match } from '../game/onthepitch/match';

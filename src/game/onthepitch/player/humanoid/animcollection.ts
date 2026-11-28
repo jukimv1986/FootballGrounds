@@ -1,7 +1,7 @@
 // Based on GameplayFootball src/onthepitch/player/humanoid/animcollection.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import { Vector3, Quaternion } from '../../../../engine/base/math/vector3';
-import { ModulateIntoRange, NormalizedClamp, clamp, cround, curve, pi, type radian } from '../../../../engine/base/math/bluntmath';
+import { ModulateIntoRange, NormalizedClamp, clamp, cround, curve, pi, type radian } from '../../../../engine/base/math/mathutils';
 import { assert } from '../../../../engine/base/assert';
 import { Log, e_FatalError, e_Notice } from '../../../../engine/base/log';
 import { Properties } from '../../../../engine/base/properties';

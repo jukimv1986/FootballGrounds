@@ -3,7 +3,7 @@
 // they render as absolutely positioned DOM elements inside the #hud layer. Without a DOM (tests)
 // they are inert.
 
-import type { Vector3 } from '../../blunted/base/math/vector3';
+import type { Vector3 } from '../../engine/base/math/vector3';
 
 const hasDOM = typeof document !== 'undefined';
 
@@ -251,7 +251,7 @@ export class Gui2Image extends Gui2View {
     if (this.element) this.element.classList.add('gui2-image');
   }
 
-  /** path relative to the data root, e.g. "media/menu/radar/ball.png" */
+  /** path relative to the data root, e.g. "media/menu/league.png" */
   LoadImage(filename: string): void {
     if (this.element) {
       this.element.style.backgroundImage = `url("./data/${filename}")`;

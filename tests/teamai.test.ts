@@ -1,8 +1,8 @@
 // Tests for the team AI port: libhungarian, pure AIfunctions helpers, MentalImage and the career player lock.
 import { describe, expect, it } from 'vitest';
-import { Vector3 } from '../src/blunted/base/math/vector3';
-import { Properties } from '../src/blunted/base/properties';
-import { Node } from '../src/blunted/scene/node';
+import { Vector3 } from '../src/engine/base/math/vector3';
+import { Properties } from '../src/engine/base/properties';
+import { Node } from '../src/engine/scene/node';
 import {
   HUNGARIAN_ASSIGNED,
   HUNGARIAN_MODE_MINIMIZE_COST,

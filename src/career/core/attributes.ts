@@ -1,5 +1,5 @@
 // Player attributes: the match engine's 22 stats (0 .. 1), grouped physical / technical / mental,
-// position profiles (from the original InitDefaultProfiles in legacy/src/utils.cpp), the overall
+// position profiles (from the original InitDefaultProfiles in GameplayFootball src/utils.cpp), the overall
 // rating (OVR) shown in the UI, and the mapping to/from engine database records.
 //
 // Design: career attributes ARE the engine stats, so a 3D match reproduces exactly what the
@@ -148,7 +148,7 @@ export function positionFromRoleString(role: string): Position {
   return 'CM';
 }
 
-// Original default profiles (legacy/src/utils.cpp InitDefaultProfiles), in STAT_NAMES order.
+// Original default profiles (GameplayFootball src/utils.cpp InitDefaultProfiles), in STAT_NAMES order.
 const RAW_PROFILES: Record<string, number[]> = {
   GK: [0.6, 0.8, 0.5, 0.4, 0.5, 0.6, 0.6, 0.2, 0.2, 0.3, 0.2, 0.6, 0.7, 0.2, 0.3, 0.2, 0.5, 0.5, 0.5, 0.9, 0.1, 0.5],
   D: [0.8, 0.7, 0.5, 0.5, 0.5, 0.5, 0.6, 0.8, 0.8, 0.5, 0.3, 0.5, 0.5, 0.6, 0.3, 0.2, 0.5, 0.5, 0.5, 0.8, 0.3, 0.6],
@@ -309,7 +309,7 @@ export function meanStat(stats: ArrayLike<number>): number {
   return s / STAT_COUNT;
 }
 
-// ----- engine mapping (legacy/src/utils.cpp CalculateStat and its inverse)
+// ----- engine mapping (GameplayFootball src/utils.cpp CalculateStat and its inverse)
 
 function curve(source: number, bias = 1.0): number {
   return (Math.sin((source - 0.5) * Math.PI) * 0.5 + 0.5) * bias + source * (1.0 - bias);
@@ -323,7 +323,7 @@ export function engineAgeMultiplier(age: number): number {
   return (ageFactor * 0.5 + 0.5) * 1.2;
 }
 
-/** exact port of CalculateStat (legacy/src/utils.cpp) */
+/** exact port of CalculateStat (GameplayFootball src/utils.cpp) */
 export function calculateStat(baseStat: number, profileStat: number, age: number): number {
   const agedBaseStat = baseStat * engineAgeMultiplier(age);
   return clamp(profileStat * 2.0 * agedBaseStat, 0.01, 1.0);

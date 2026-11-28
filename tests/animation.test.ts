@@ -1,12 +1,12 @@
 import { describe, expect, it, beforeAll, vi } from 'vitest';
 import { installDiskFileSystem } from './helpers';
-import { Vector3, Quaternion } from '../src/blunted/base/math/vector3';
-import { ModulateIntoRange, cround, pi } from '../src/blunted/base/math/bluntmath';
-import { GetVectorFromString, atof } from '../src/blunted/base/utils';
-import { FileSystem } from '../src/blunted/managers/filesystem';
-import { Scene3D } from '../src/blunted/scene/scene3d';
-import { Camera } from '../src/blunted/scene/objects/camera';
-import { ObjectLoader } from '../src/blunted/utils/objectloader';
+import { Vector3, Quaternion } from '../src/engine/base/math/vector3';
+import { ModulateIntoRange, cround, pi } from '../src/engine/base/math/mathutils';
+import { GetVectorFromString, atof } from '../src/engine/base/utils';
+import { FileSystem } from '../src/engine/managers/filesystem';
+import { Scene3D } from '../src/engine/scene/scene3d';
+import { Camera } from '../src/engine/scene/objects/camera';
+import { ObjectLoader } from '../src/engine/utils/objectloader';
 import { e_FunctionType, e_PlayerRole, e_Side, e_Velocity, playerNum, walkVelocity } from '../src/game/gamedefines';
 import { SetDB } from '../src/game/globals';
 import { Database } from '../src/game/data/database';
@@ -448,10 +448,10 @@ describe('TeamData / PlayerData', () => {
     const team = new TeamData(1);
     const record = db.GetTeam(1);
     expect(team.GetName()).toBe(record.name);
-    expect(team.GetShortName()).toBe('AJA');
+    expect(team.GetShortName()).toBe('LWD');
     expect(team.GetLogoUrl()).toBe('databases/default/' + record.logo_url);
     expect(team.GetKitUrl()).toBe('databases/default/' + record.kit_url);
-    expect(team.GetColor1().Equals(new Vector3(255, 50, 50))).toBe(true);
+    expect(team.GetColor1().Equals(new Vector3(0, 128, 128))).toBe(true);
     expect(team.GetColor2().Equals(new Vector3(255, 255, 255))).toBe(true);
     expect(team.GetDatabaseID()).toBe(1);
 

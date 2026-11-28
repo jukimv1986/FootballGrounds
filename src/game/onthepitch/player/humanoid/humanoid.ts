@@ -1,4 +1,4 @@
-// Port of legacy/src/onthepitch/player/humanoid/humanoid.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/player/humanoid/humanoid.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 //
 // The football-specific layer of the player animation system: ball touches (trap, ballcontrol, pass, shot, interfere,
 // deflect, sliding), anim selection for football commands, the 'cheatable' ball interaction math and the body part
@@ -10,15 +10,15 @@
 //     -> { result, animTouchFrame_ret, radiusOffset_ret, touchPos_ret, fullActionSmuggle_ret, actionSmuggle_ret, rotationSmuggle_ret }
 //     (positions_ret is still filled in place).
 
-import { assert } from '../../../../blunted/base/assert';
-import { Line } from '../../../../blunted/base/geometry/line';
-import { Log, e_FatalError, e_Warning } from '../../../../blunted/base/log';
-import { ModulateIntoRange, NormalizedClamp, clamp, curve, pi, random, signSide, type radian } from '../../../../blunted/base/math/bluntmath';
-import { Quaternion, Vector3 } from '../../../../blunted/base/math/vector3';
-import { GetVectorFromString, atof, atoi, int_to_str, real_to_str } from '../../../../blunted/base/utils';
-import type { Node } from '../../../../blunted/scene/node';
-import type { Resource } from '../../../../blunted/scene/resources/resource';
-import type { Surface } from '../../../../blunted/scene/resources/surface';
+import { assert } from '../../../../engine/base/assert';
+import { Line } from '../../../../engine/base/geometry/line';
+import { Log, e_FatalError, e_Warning } from '../../../../engine/base/log';
+import { ModulateIntoRange, NormalizedClamp, clamp, curve, pi, random, signSide, type radian } from '../../../../engine/base/math/mathutils';
+import { Quaternion, Vector3 } from '../../../../engine/base/math/vector3';
+import { GetVectorFromString, atof, atoi, int_to_str, real_to_str } from '../../../../engine/base/utils';
+import type { Node } from '../../../../engine/scene/node';
+import type { Resource } from '../../../../engine/scene/resources/resource';
+import type { Surface } from '../../../../engine/scene/resources/surface';
 import {
   StringToFunctionType,
   _default_AccelerationFactor,

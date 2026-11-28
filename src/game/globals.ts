@@ -2,11 +2,11 @@
 // (GetScene3D(), GetConfiguration(), GetMenuTask(), ...), plus the time/scheduler services
 // (EnvironmentManager, Scheduler) the match uses for its render interpolation buffers.
 
-import { Vector3 } from '../blunted/base/math/vector3';
-import { Properties } from '../blunted/base/properties';
-import { ResourceManagerPool } from '../blunted/managers/resourcemanagerpool';
-import { Geometry } from '../blunted/scene/objects/geometry';
-import { Scene3D } from '../blunted/scene/scene3d';
+import { Vector3 } from '../engine/base/math/vector3';
+import { Properties } from '../engine/base/properties';
+import { ResourceManagerPool } from '../engine/managers/resourcemanagerpool';
+import { Geometry } from '../engine/scene/objects/geometry';
+import { Scene3D } from '../engine/scene/scene3d';
 import type { Database } from './data/database';
 import type { IHIDevice } from './hid/ihidevice';
 import type { MenuTask } from './menu/menutask';

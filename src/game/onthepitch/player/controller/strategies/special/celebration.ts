@@ -1,6 +1,6 @@
-// Port of legacy/src/onthepitch/player/controller/strategies/special/celebration.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/player/controller/strategies/special/celebration.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import type { Vector3 } from '../../../../../../blunted/base/math/vector3';
+import type { Vector3 } from '../../../../../../engine/base/math/vector3';
 import { e_Velocity } from '../../../../../gamedefines';
 import type { MentalImage } from '../../../../AIsupport/mentalimage';
 import type { ElizaController } from '../../elizacontroller';

@@ -1,10 +1,10 @@
-// Port of legacy/src/data/playerdata.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/data/playerdata.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Properties } from '../../blunted/base/properties';
-import { assert } from '../../blunted/base/assert';
-import { atof, tokenize } from '../../blunted/base/utils';
-import { cround, random } from '../../blunted/base/math/bluntmath';
-import { XMLLoader } from '../../blunted/utils/xmlloader';
+import { Properties } from '../../engine/base/properties';
+import { assert } from '../../engine/base/assert';
+import { atof, tokenize } from '../../engine/base/utils';
+import { cround, random } from '../../engine/base/math/mathutils';
+import { XMLLoader } from '../../engine/utils/xmlloader';
 import { GetRoleFromString, type e_PlayerRole } from '../gamedefines';
 import { CalculateStat, e_DevelopmentCurveType } from '../footballutils';
 import { GetDB } from '../globals';

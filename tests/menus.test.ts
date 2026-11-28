@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { installDiskFileSystem } from './helpers';
-import { Vector3 } from '../src/blunted/base/math/vector3';
+import { Vector3 } from '../src/engine/base/math/vector3';
 import { Database } from '../src/game/data/database';
 import { SetDB } from '../src/game/globals';
 import { Gui2WindowManager } from '../src/game/ui/gui2';
@@ -55,12 +55,12 @@ describe('in-match widgets without a DOM', () => {
 describe('team presentation', () => {
   it('computes ratings from the players base_stat', () => {
     const info = getTeamInfo(1);
-    expect(info.shortName).toBe('AJA');
-    expect(info.leagueName).toBe('Voetbalcompetitie');
+    expect(info.shortName).toBe('LWD');
+    expect(info.leagueName).toBe('Polderliga');
     expect(info.overall).toBeGreaterThan(40);
     expect(info.overall).toBeLessThan(90);
     expect(info.logo).toMatch(/^\.\/data\/databases\/default\/images_teams\//);
-    expect(info.color1).toBe('rgb(255, 50, 50)');
+    expect(info.color1).toBe('rgb(0, 128, 128)');
   });
   it('groups all teams by league', () => {
     const groups = getLeagueGroups();

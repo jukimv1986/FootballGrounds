@@ -1,10 +1,10 @@
-// Port of legacy/src/onthepitch/referee.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/referee.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Vector3 } from '../../blunted/base/math/vector3';
-import { clamp, NormalizedClamp } from '../../blunted/base/math/bluntmath';
-import { ResourceManagerPool } from '../../blunted/managers/resourcemanagerpool';
-import { Sound } from '../../blunted/scene/objects/sound';
-import type { Scene3D } from '../../blunted/scene/scene3d';
+import { Vector3 } from '../../engine/base/math/vector3';
+import { clamp, NormalizedClamp } from '../../engine/base/math/mathutils';
+import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
+import { Sound } from '../../engine/scene/objects/sound';
+import type { Scene3D } from '../../engine/scene/scene3d';
 import { e_FunctionType, e_MatchPhase, e_SetPiece, lineHalfW, pitchHalfH, pitchHalfW } from '../gamedefines';
 import { GetConfiguration, GetScene3D, IsReleaseVersion } from '../globals';
 import { AI_GetOffsideLine } from './AIsupport/AIfunctions';

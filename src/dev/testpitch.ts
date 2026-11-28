@@ -1,13 +1,13 @@
-// Simplified stand-in for legacy/src/onthepitch/proceduralpitch.cpp (GeneratePitch) for the render test
+// Simplified stand-in for GameplayFootball src/onthepitch/proceduralpitch.cpp (GeneratePitch) for the render test
 // page: the pitch_0N.png files are 16x16 placeholders that the match overwrites with generated
 // textures. Same layout (4 quarters, pitch_01 .. pitch_04, same world <-> texel mapping), same base
 // colour / seamless grass / vignette / line overlay and mowing-stripe normal map; the perlin noise
 // is left out. Replaces the surfaces through ResourceManagerPool.RegisterSurface, like a ported
 // GeneratePitch would, which also exercises the renderer's surface-replacement path.
 
-import { ResourceManagerPool } from '../blunted/managers/resourcemanagerpool';
-import { FileSystem } from '../blunted/managers/filesystem';
-import { Surface } from '../blunted/scene/resources/surface';
+import { ResourceManagerPool } from '../engine/managers/resourcemanagerpool';
+import { FileSystem } from '../engine/managers/filesystem';
+import { Surface } from '../engine/scene/resources/surface';
 
 const pitchHalfW = 55;
 const pitchHalfH = 36;

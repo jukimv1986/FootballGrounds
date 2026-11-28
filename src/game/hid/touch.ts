@@ -5,7 +5,7 @@
 // Every action button drives the same pair of button functions the keyboard keys do (attacking
 // function with the ball, defending function without it), so the gameplay code sees a normal HID.
 
-import { Vector3 } from '../../blunted/base/math/vector3';
+import { Vector3 } from '../../engine/base/math/vector3';
 import { e_ButtonFunction, e_HIDeviceType, type IHIDevice } from './ihidevice';
 import '../../ui/hud.css';
 

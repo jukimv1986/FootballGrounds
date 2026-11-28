@@ -1,6 +1,6 @@
 // Runtime layer tests: input devices, game loop step accounting, match stats.
 import { describe, expect, it, beforeEach } from 'vitest';
-import { Properties } from '../src/blunted/base/properties';
+import { Properties } from '../src/engine/base/properties';
 import { EnvironmentManager, GetScheduler, SetConfiguration, SetControllers } from '../src/game/globals';
 import { e_ButtonFunction, e_ControllerButton, e_HIDeviceType } from '../src/game/hid/ihidevice';
 import { HIDKeyboard, KeyboardConfigKey, KeyCodeLabel, defaultKeyIDs } from '../src/game/hid/keyboard';
@@ -594,11 +594,11 @@ describe('WebAudioBackend', () => {
       resume: async () => undefined,
       suspend: async () => undefined,
     };
-    const { WebAudioBackend } = await import('../src/blunted/audio/webaudio');
-    const { Scene3D } = await import('../src/blunted/scene/scene3d');
-    const { Sound } = await import('../src/blunted/scene/objects/sound');
-    const { SoundBuffer } = await import('../src/blunted/scene/resources/soundbuffer');
-    const { Resource } = await import('../src/blunted/scene/resources/resource');
+    const { WebAudioBackend } = await import('../src/engine/audio/webaudio');
+    const { Scene3D } = await import('../src/engine/scene/scene3d');
+    const { Sound } = await import('../src/engine/scene/objects/sound');
+    const { SoundBuffer } = await import('../src/engine/scene/resources/soundbuffer');
+    const { Resource } = await import('../src/engine/scene/resources/resource');
     const config = new Properties();
     const audio = new WebAudioBackend({ context: ctx as unknown as AudioContext, target: null, config });
     audio.scanInterval = 1;

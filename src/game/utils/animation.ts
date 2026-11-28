@@ -1,12 +1,12 @@
-// Port of legacy/src/utils/animation.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/utils/animation.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Vector3, Quaternion } from '../../blunted/base/math/vector3';
-import { ModulateIntoRange, NormalizedClamp, clamp, cround, curve, is_odd, pi, signSide, type radian } from '../../blunted/base/math/bluntmath';
-import { assert } from '../../blunted/base/assert';
-import { GetStringFromVector, GetVectorFromString, atof, atoi, int_to_str, real_to_str, tokenize } from '../../blunted/base/utils';
-import { FileSystem, file_to_vector } from '../../blunted/managers/filesystem';
-import { XMLLoader, XMLTree } from '../../blunted/utils/xmlloader';
-import type { Node } from '../../blunted/scene/node';
+import { Vector3, Quaternion } from '../../engine/base/math/vector3';
+import { ModulateIntoRange, NormalizedClamp, clamp, cround, curve, is_odd, pi, signSide, type radian } from '../../engine/base/math/mathutils';
+import { assert } from '../../engine/base/assert';
+import { GetStringFromVector, GetVectorFromString, atof, atoi, int_to_str, real_to_str, tokenize } from '../../engine/base/utils';
+import { FileSystem, file_to_vector } from '../../engine/managers/filesystem';
+import { XMLLoader, XMLTree } from '../../engine/utils/xmlloader';
+import type { Node } from '../../engine/scene/node';
 import type { AnimationExtension } from './animationextensions/animationextension';
 
 // todo: make default orientation changeable

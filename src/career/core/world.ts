@@ -2,12 +2,13 @@
 // identity (name, colors, kit pattern, stadium, reputation, finances, facilities), a coach with a
 // personality per club and a full first-team squad per club.
 //
-// The shipped database's 8 clubs and 144 players are imported as-is (names, profiles, abilities,
-// appearance) into their country's top tier; every other club is generated deterministically from
-// the career seed. The engine database is NOT modified here; generated clubs are only registered
-// into GetDB() right before a 3D match (see engine/bridge.ts).
+// The shipped database's 8 clubs and 144 players (fictional, made by scripts/generate-database.mjs)
+// are imported as-is (names, profiles, abilities, appearance) into their country's top tier; every
+// other club is generated deterministically from the career seed. The engine database is NOT
+// modified here; generated clubs are only registered into GetDB() right before a 3D match (see
+// engine/bridge.ts).
 
-import type { DatabaseTables } from '../../game/data/database';
+import type { DatabaseTables, PlayerRecord } from '../../game/data/database';
 import { parseProfileXml, positionFromRoleString, type Position } from './attributes';
 import { dayOf, seasonOf } from './dates';
 import { COUNTRIES, DB_CLUB_CITY, districtsFor, isRealClubName, NATIONS, type CountryDef } from './data/geography';
@@ -51,7 +52,10 @@ const STADIUM_PATTERNS: Record<string, string[]> = {
 
 // Database clubs: reputation (they are the continent's giants) and club nicknames.
 const DB_CLUB_REP: Record<number, number> = { 8: 94, 3: 93, 4: 92, 6: 90, 2: 88, 5: 86, 1: 84, 7: 81 };
-const DB_CLUB_NICK: Record<number, string> = { 1: 'The Sons of the Gods', 2: 'The Gunners', 3: 'Blaugrana', 4: 'The Bavarians', 5: 'Die Gelben', 6: 'The Red Devils', 7: 'The Farmers', 8: 'Los Blancos' };
+const DB_CLUB_NICK: Record<number, string> = { 1: 'De Linden', 2: 'The Ravens', 3: 'Los Montañeros', 4: 'Die Lila-Weißen', 5: 'Die Eichen', 6: 'The Moorlanders', 7: 'De Dijkwerkers', 8: 'Los Alfareros' };
+
+/** chance that a database player's nationality roll lands on an import nation (see dbPlayerNation) */
+const DB_IMPORT_SHARE = 0.4;
 
 function parseColor(s: string): RGB {
   const parts = s.split(',').map((x) => Math.round(parseFloat(x)));
@@ -314,6 +318,15 @@ function randomBirth(rng: Rng, day: number, age: number): number {
   return day - Math.round(age * 365.25) - rng.int(0, 364);
 }
 
+/**
+ * Nationality of a database player in a club of `countryKey` (the database has no nationality
+ * column): a stable roll on the player's id and surname. scripts/generate-database.mjs picks the
+ * players' names with this, so a surname always matches the nation the career gives its player.
+ */
+export function dbPlayerNation(p: Pick<PlayerRecord, 'id' | 'lastname'>, countryKey: string): string {
+  return pickNation(new Rng(hashString(`${p.id}:${p.lastname}`)), countryKey, DB_IMPORT_SHARE);
+}
+
 function importDbSquad(world: World, rng: Rng, club: Club, db: DatabaseTables, day: number, season: number): void {
   for (const p of db.players.filter((x) => x.team_id === club.dbTeamId)) {
     const pos: Position = positionFromRoleString(p.role);
@@ -323,7 +336,7 @@ function importDbSquad(world: World, rng: Rng, club: Club, db: DatabaseTables, d
       id: world.nextNpcId++,
       first: p.firstname,
       last: p.lastname,
-      nat: pickNation(new Rng(hashString(`${p.id}:${p.lastname}`)), club.countryKey, 0.4),
+      nat: dbPlayerNation(p, club.countryKey),
       clubId: club.id,
       squad: 'first',
       pos,

@@ -1,12 +1,12 @@
 import { describe, expect, it, beforeAll } from 'vitest';
 import { installDiskFileSystem } from './helpers';
-import { Vector3, Quaternion } from '../src/blunted/base/math/vector3';
-import { pi } from '../src/blunted/base/math/bluntmath';
-import { ResourceManagerPool } from '../src/blunted/managers/resourcemanagerpool';
-import { ObjectLoader } from '../src/blunted/utils/objectloader';
-import { XMLLoader } from '../src/blunted/utils/xmlloader';
-import { Node } from '../src/blunted/scene/node';
-import { e_ObjectType } from '../src/blunted/scene/spatial';
+import { Vector3, Quaternion } from '../src/engine/base/math/vector3';
+import { pi } from '../src/engine/base/math/mathutils';
+import { ResourceManagerPool } from '../src/engine/managers/resourcemanagerpool';
+import { ObjectLoader } from '../src/engine/utils/objectloader';
+import { XMLLoader } from '../src/engine/utils/xmlloader';
+import { Node } from '../src/engine/scene/node';
+import { e_ObjectType } from '../src/engine/scene/spatial';
 
 beforeAll(() => installDiskFileSystem());
 
@@ -71,7 +71,7 @@ describe('loaders', () => {
   });
 });
 
-import { CircularBuffer } from '../src/blunted/base/circularbuffer';
+import { CircularBuffer } from '../src/engine/base/circularbuffer';
 
 describe('CircularBuffer', () => {
   it('behaves like boost::circular_buffer', () => {

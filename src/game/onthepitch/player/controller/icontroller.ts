@@ -1,7 +1,7 @@
-// Port of legacy/src/onthepitch/player/controller/icontroller.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/player/controller/icontroller.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import type { Vector3 } from '../../../../blunted/base/math/vector3';
-import { cround } from '../../../../blunted/base/math/bluntmath';
+import type { Vector3 } from '../../../../engine/base/math/vector3';
+import { cround } from '../../../../engine/base/math/mathutils';
 import type { PlayerCommandQueue } from '../../../gamedefines';
 import type { Match } from '../../match';
 import type { PlayerBase } from '../playerbase';

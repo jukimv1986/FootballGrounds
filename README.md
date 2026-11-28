@@ -1,10 +1,11 @@
 # Football Career
 
+*A game by Mandarina Games.*
+
 A football career game for the browser: play a footballer's life from academy youngster to
-retirement, on and off the pitch. Matches are played in 3D on top of a TypeScript port of the
-match engine of [GameplayFootball](https://github.com/BazkieBumpercar/GameplayFootball) by
-[Bastiaan Konings Schuiling](http://www.properlydecent.com/) (also the base of
-[Google Research Football](https://github.com/google-research/football)).
+retirement, on and off the pitch. Matches are played in 3D on our own match engine, an
+evolution of the open-source game GameplayFootball (see [Acknowledgements](#acknowledgements)).
+All clubs, leagues, sponsors and players are fictional.
 
 The game is HTML5 (TypeScript + [Three.js](https://threejs.org/), built with [Vite](https://vite.dev/)),
 so it runs on desktop and mobile browsers without installing anything, and can be wrapped for
@@ -75,22 +76,23 @@ Careers are saved in the browser (several slots, autosave, export/import of save
 
 ```
 src/
-  blunted/     engine layer (port of the original "Blunted2" engine): math, scene graph,
-               resource loading (.ase models, .object scenes), Three.js renderer, Web Audio
-  game/        port of the GameplayFootball game code: match, ball, teams, AI, players,
-               humanoid animation system, referee, data (teams/players), input devices
+  engine/      engine layer: math, scene graph, resource loading (.ase models, .object scenes),
+               Three.js renderer, Web Audio
+  game/        the match: ball, teams, AI, players, humanoid animation system, referee,
+               data (teams/players), input devices
   app/         match sessions (asset loading, running a match, stats and ratings), boot
   ui/          menus and in-match overlays (plain TypeScript + DOM + CSS)
   career/      career mode: world, simulation, life systems, screens
-public/data/   the original game data (animations, models, textures, sounds, fonts, database)
-legacy/        the original C++ sources, kept for reference while the port evolves
-docs/          PORTING.md: conventions used to port the C++ code
+public/data/   game data: animations, models, textures, sounds, fonts, the club database
+public/licenses/  license texts shipped with the web build (shown on the in-game licenses page)
+scripts/       generators for the club database, crests, kits and artwork, and the asset manifest
+docs/          PORTING.md: conventions of the engine code
 tests/         vitest unit and simulation tests
 ```
 
-The C++ → TypeScript port is deliberately faithful: class, method and member names match the
-original so any TypeScript file can be compared side by side with its `legacy/src` counterpart.
-See [docs/PORTING.md](docs/PORTING.md) for the conventions.
+The engine code (`src/engine`, `src/game`) started as a TypeScript port of GameplayFootball's
+C++ code and keeps its class and method names, so it can still be compared with the upstream
+sources. See [docs/PORTING.md](docs/PORTING.md) for the conventions.
 
 ## Scripts
 
@@ -101,17 +103,22 @@ See [docs/PORTING.md](docs/PORTING.md) for the conventions.
 | `npm run preview` | serve the production build |
 | `npm test` | unit and simulation tests (vitest) |
 | `npm run typecheck` | TypeScript check |
-| `npm run assets` | regenerate `public/data/manifest.json` and the JSON database after changing data files |
+| `npm run assets` | regenerate the club database (leagues, clubs, players, crests, kits) and `public/data/manifest.json` |
+| `npm run art` | regenerate the ad boards, broadcast logos, menu art and match ball texture |
+
+The generators render with Playwright's Chromium; on a new machine run `npx playwright install chromium` once.
 
 `render-test.html` is a standalone renderer test scene (stadium, players, ball) with camera
 presets (`?view=tv|close|goal|overview`); `career-test.html` boots only the career mode.
 
 ## Data and modding
 
-Teams and players come from `public/data/databases/default/database.json`, generated from the
-original `database.sqlite` by `scripts/convert-database.py`; see
-`public/data/databases/modding.txt` for how player stats work. After adding or changing files
-under `public/data`, run `npm run assets` so the game's asset manifest is up to date.
+Teams and players come from `public/data/databases/default/database.json`. The leagues, clubs
+and players are fictional and are generated, with their crests and kit textures, by
+`scripts/generate-database.mjs` (`npm run assets`); see `public/data/databases/modding.txt` for
+how player stats work. After adding or changing files under `public/data`, run
+`node scripts/build-manifest.mjs` (also part of `npm run assets`) so the game's asset manifest is
+up to date.
 
 ## Deployment
 
@@ -119,14 +126,18 @@ The build is a static site. `.github/workflows/ci.yml` typechecks, tests and bui
 and deploys the default branch to GitHub Pages (enable it once under
 *Settings → Pages → Source: GitHub Actions*).
 
-## Credits
+## Acknowledgements
 
-- GameplayFootball: Bastiaan Konings Schuiling (2008–2015), released as public domain.
-- Google Research Football changes: Google Brain team (Apache 2.0).
-- Cross-platform fork of the C++ game: [vi3itor/GameplayFootball](https://github.com/vi3itor/GameplayFootball)
-  and contributors.
+Football Career is made by Mandarina Games. Its match engine is an evolution of
+[GameplayFootball](https://github.com/BazkieBumpercar/GameplayFootball) by Bastiaan Konings
+Schuiling (2008–2015, released into the public domain), including the changes made for
+[Google Research Football](https://github.com/google-research/football) (Copyright 2019 Google
+LLC, Apache 2.0) and the cross-platform fork
+[vi3itor/GameplayFootball](https://github.com/vi3itor/GameplayFootball) (Apache 2.0). The match
+animations, player and stadium models and match sounds come from GameplayFootball. Thank you!
 
-Licensed under the Apache License 2.0 (see [LICENSE](LICENSE)).
+The game lists these projects, and the other open-source software it uses (three.js, the
+Alegreya Sans fonts, libhungarian, Perlin noise), on its **Credits → Open-source licenses** page;
+see also [NOTICE](NOTICE).
 
-If you want to thank Bastiaan for his great work, consider a donation to his Bitcoin address
-1JHnTe2QQj8RL281fXFiyvK9igj2VhPh2t
+The source code is licensed under the Apache License 2.0 (see [LICENSE](LICENSE)).

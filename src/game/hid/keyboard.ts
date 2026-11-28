@@ -4,8 +4,8 @@
 // PORT: key identifiers are KeyboardEvent.code strings instead of SDL_Keycode ints. The mapping is
 // stored in GetConfiguration() as `input_keyboard_<e_ButtonFunction index>` = code string.
 
-import { Vector3 } from '../../blunted/base/math/vector3';
-import { int_to_str } from '../../blunted/base/utils';
+import { Vector3 } from '../../engine/base/math/vector3';
+import { int_to_str } from '../../engine/base/utils';
 import { GetConfiguration } from '../globals';
 import { e_ButtonFunction, e_HIDeviceType, type IHIDevice } from './ihidevice';
 import { UserEventManager, type SDL_Keycode } from './usereventmanager';

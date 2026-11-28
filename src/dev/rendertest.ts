@@ -13,20 +13,20 @@
 //
 // window.__renderTest exposes hooks for automated tests (Playwright): ready, setView(), benchmark().
 
-import { Quaternion, Vector3 } from '../blunted/base/math/vector3';
-import { FileSystem } from '../blunted/managers/filesystem';
-import { ResourceManagerPool } from '../blunted/managers/resourcemanagerpool';
-import { ThreeRenderer, type RenderQuality, type ToneMappingMode } from '../blunted/render/threerenderer';
-import { Node } from '../blunted/scene/node';
-import { Camera } from '../blunted/scene/objects/camera';
-import { Geometry } from '../blunted/scene/objects/geometry';
-import type { Light } from '../blunted/scene/objects/light';
-import type { GeometryData } from '../blunted/scene/resources/geometrydata';
-import type { Resource } from '../blunted/scene/resources/resource';
-import { Surface } from '../blunted/scene/resources/surface';
-import { Scene3D } from '../blunted/scene/scene3d';
-import { e_LocalMode, e_ObjectType } from '../blunted/scene/spatial';
-import { ObjectLoader } from '../blunted/utils/objectloader';
+import { Quaternion, Vector3 } from '../engine/base/math/vector3';
+import { FileSystem } from '../engine/managers/filesystem';
+import { ResourceManagerPool } from '../engine/managers/resourcemanagerpool';
+import { ThreeRenderer, type RenderQuality, type ToneMappingMode } from '../engine/render/threerenderer';
+import { Node } from '../engine/scene/node';
+import { Camera } from '../engine/scene/objects/camera';
+import { Geometry } from '../engine/scene/objects/geometry';
+import type { Light } from '../engine/scene/objects/light';
+import type { GeometryData } from '../engine/scene/resources/geometrydata';
+import type { Resource } from '../engine/scene/resources/resource';
+import { Surface } from '../engine/scene/resources/surface';
+import { Scene3D } from '../engine/scene/scene3d';
+import { e_LocalMode, e_ObjectType } from '../engine/scene/spatial';
+import { ObjectLoader } from '../engine/utils/objectloader';
 import { SplitGeometry } from '../game/utils/splitgeometry';
 import { GenerateTestPitch } from './testpitch';
 
@@ -211,7 +211,7 @@ async function Main(): Promise<void> {
   for (const dir of dirs) {
     await FileSystem.PreloadDirectory(dir, (done, total) => Status(`loading ${dir} ${done}/${total}`));
   }
-  const kitFiles = ['databases/default/images_teams/premierleague/arsenal_kit_01.png', 'databases/default/images_teams/premierleague/manchesterunited_kit_02.png'];
+  const kitFiles = ['databases/default/images_teams/sovereignleague/ravensbury_kit_01.png', 'databases/default/images_teams/sovereignleague/northmoor_kit_02.png'];
   await FileSystem.Preload(kitFiles);
   const loadMs = performance.now() - loadStart;
 

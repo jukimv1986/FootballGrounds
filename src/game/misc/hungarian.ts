@@ -1,4 +1,4 @@
-// Port of legacy/src/misc/hungarian.{h,c}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/misc/hungarian.{h,c}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 //
 // libhungarian by Cyrill Stachniss, 2004
 //

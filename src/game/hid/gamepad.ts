@@ -8,8 +8,8 @@
 //   axes 0 left stick x (+ right), 1 left stick y (+ down)
 // The d-pad is merged into the four direction buttons, so both the left stick and the d-pad move.
 
-import { Vector3 } from '../../blunted/base/math/vector3';
-import { int_to_str } from '../../blunted/base/utils';
+import { Vector3 } from '../../engine/base/math/vector3';
+import { int_to_str } from '../../engine/base/utils';
 import { analogStickDeadzone } from '../gamedefines';
 import { GetConfiguration } from '../globals';
 import { e_ButtonFunction, e_ControllerButton, e_HIDeviceType, type IHIDevice } from './ihidevice';

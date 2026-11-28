@@ -1,7 +1,7 @@
-// Port of legacy/src/utils/animationextensions/animationextension.hpp. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/utils/animationextensions/animationextension.hpp. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import type { Vector3, Quaternion } from '../../../blunted/base/math/vector3';
-import type { radian } from '../../../blunted/base/math/bluntmath';
+import type { Vector3, Quaternion } from '../../../engine/base/math/vector3';
+import type { radian } from '../../../engine/base/math/mathutils';
 import type { Animation } from '../animation';
 
 export abstract class AnimationExtension {

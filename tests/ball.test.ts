@@ -1,8 +1,8 @@
 // Ball physics in isolation (src/game/onthepitch/ball.ts), with a minimal stand-in for Match.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { installDiskFileSystem } from './helpers';
-import { Vector3 } from '../src/blunted/base/math/vector3';
-import { Node } from '../src/blunted/scene/node';
+import { Vector3 } from '../src/engine/base/math/vector3';
+import { Node } from '../src/engine/scene/node';
 import { goalHalfWidth, pitchHalfW } from '../src/game/gamedefines';
 import { Ball } from '../src/game/onthepitch/ball';
 import type { Match } from '../src/game/onthepitch/match';

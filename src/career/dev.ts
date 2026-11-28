@@ -2,8 +2,8 @@
 // database and configuration — then opens the career menu. `?automation` exposes a small API
 // for browser tests.
 
-import { FileSystem } from '../blunted/managers/filesystem';
-import { Properties } from '../blunted/base/properties';
+import { FileSystem } from '../engine/managers/filesystem';
+import { Properties } from '../engine/base/properties';
 import { Database } from '../game/data/database';
 import { SetConfiguration, SetDB, SetMenuTask } from '../game/globals';
 import { MenuTask } from '../game/menu/menutask';

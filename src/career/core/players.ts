@@ -152,7 +152,8 @@ export function roundMoney(v: number): number {
 
 // ----- generation
 
-const SKIN_WEIGHTS: Record<string, number[]> = {
+/** skin tone (1 light .. 4 dark) weights per nationality */
+export const SKIN_WEIGHTS: Record<string, number[]> = {
   default: [55, 30, 9, 6],
   NGA: [0, 2, 18, 80],
   SEN: [0, 2, 13, 85],

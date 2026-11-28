@@ -10,9 +10,9 @@
 //   - ResourceManagerPool.RegisterSurface(same file name): FetchSurface() is keyed by file name.
 // Logos (scoreboard) are painted the same way as 128x128 crests.
 
-import { FileSystem } from '../../blunted/managers/filesystem';
-import { ResourceManagerPool } from '../../blunted/managers/resourcemanagerpool';
-import { Surface } from '../../blunted/scene/resources/surface';
+import { FileSystem } from '../../engine/managers/filesystem';
+import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
+import { Surface } from '../../engine/scene/resources/surface';
 import { registerGeneratedUrl } from '../../ui/dom';
 import type { Registration } from './bridge';
 import type { KitPattern, RGB } from '../core/types';
@@ -151,12 +151,16 @@ export function paintKit(ctx: CanvasRenderingContext2D, d: KitDesign): void {
     ctx.closePath();
     ctx.fill();
   }
-  // sponsor on the chest
+  // sponsor on the chest, outlined in the shirt color so it stays readable over stripes and sashes
   if (d.sponsor) {
-    ctx.fillStyle = css(contrast(d.shirt), 0.92);
     ctx.font = 'bold 40px "Alegreya Sans", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = css(d.shirt);
+    ctx.strokeText(d.sponsor.toUpperCase(), 256, 170, 250);
+    ctx.fillStyle = css(contrast(d.shirt), 0.92);
     ctx.fillText(d.sponsor.toUpperCase(), 256, 170, 250);
   }
   // shorts (front + back) with a side stripe

@@ -12,7 +12,7 @@ interface NamePool {
 export const NAME_POOLS: Record<string, NamePool> = {
   ENG: {
     first: ['Jack', 'Harry', 'Oliver', 'George', 'Charlie', 'Jacob', 'Alfie', 'Thomas', 'Joe', 'Callum', 'Kieran', 'Reece', 'Liam', 'Mason', 'Tyler', 'Ben', 'Sam', 'Luke', 'Ryan', 'Josh', 'Connor', 'Declan', 'Jordan', 'Marcus', 'Danny', 'Aaron', 'Lewis', 'Nathan', 'Owen', 'Jamie', 'Ethan', 'Kyle'],
-    last: ['Smith', 'Jones', 'Taylor', 'Brown', 'Wilson', 'Evans', 'Walker', 'Wright', 'Robinson', 'Thompson', 'Hughes', 'Edwards', 'Green', 'Hall', 'Wood', 'Harris', 'Clarke', 'Jackson', 'Turner', 'Hill', 'Cooper', 'Ward', 'Morris', 'Bennett', 'Barnes', 'Fletcher', 'Hayes', 'Marshall', 'Pearson', 'Shaw', 'Dawson', 'Holmes', 'Lawrence', 'Mills', 'Palmer', 'Sutton', 'Whitaker', 'Ashworth', 'Kershaw', 'Pickford'],
+    last: ['Smith', 'Jones', 'Taylor', 'Brown', 'Wilson', 'Evans', 'Walker', 'Wright', 'Robinson', 'Thompson', 'Hughes', 'Edwards', 'Green', 'Hall', 'Wood', 'Harris', 'Clarke', 'Jackson', 'Turner', 'Hill', 'Cooper', 'Ward', 'Morris', 'Bennett', 'Barnes', 'Fletcher', 'Hayes', 'Marshall', 'Pearson', 'Shaw', 'Dawson', 'Holmes', 'Lawrence', 'Mills', 'Palmer', 'Sutton', 'Whitaker', 'Ashworth', 'Kershaw', 'Openshaw'],
     female: ['Emily', 'Olivia', 'Amelia', 'Sophie', 'Grace', 'Chloe', 'Lucy', 'Ellie', 'Hannah', 'Jessica', 'Megan', 'Holly'],
   },
   GER: {
@@ -36,17 +36,17 @@ export const NAME_POOLS: Record<string, NamePool> = {
     female: ['Giulia', 'Sofia', 'Aurora', 'Alice', 'Chiara', 'Martina', 'Francesca', 'Elisa', 'Sara', 'Valentina', 'Beatrice', 'Ginevra'],
   },
   FRA: {
-    first: ['Lucas', 'Hugo', 'Théo', 'Nathan', 'Louis', 'Enzo', 'Mathis', 'Jules', 'Antoine', 'Maxime', 'Clément', 'Alexandre', 'Thomas', 'Romain', 'Kylian', 'Moussa', 'Benjamin', 'Yanis', 'Rayan', 'Quentin', 'Florian', 'Adrien', 'Baptiste', 'Kévin', 'Ousmane', 'Aurélien', 'Dayot', 'Mehdi'],
+    first: ['Lucas', 'Hugo', 'Théo', 'Nathan', 'Louis', 'Enzo', 'Mathis', 'Jules', 'Antoine', 'Maxime', 'Clément', 'Alexandre', 'Thomas', 'Romain', 'Mathéo', 'Moussa', 'Benjamin', 'Yanis', 'Rayan', 'Quentin', 'Florian', 'Adrien', 'Baptiste', 'Kévin', 'Ousmane', 'Aurélien', 'Damien', 'Mehdi'],
     last: ['Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Petit', 'Durand', 'Leroy', 'Moreau', 'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Garcia', 'David', 'Bertrand', 'Roux', 'Vincent', 'Fournier', 'Morel', 'Girard', 'André', 'Mercier', 'Dupont', 'Lambert', 'Bonnet', 'François', 'Martinez', 'Diallo', 'Traoré', 'Camara', 'Mendy', 'Fofana', 'Koné'],
     female: ['Léa', 'Chloé', 'Manon', 'Camille', 'Inès', 'Jade', 'Sarah', 'Louise', 'Zoé', 'Emma', 'Clara', 'Juliette'],
   },
   POR: {
-    first: ['João', 'Rodrigo', 'Martim', 'Tiago', 'Diogo', 'Rafael', 'Gonçalo', 'Pedro', 'Tomás', 'Francisco', 'Duarte', 'Bernardo', 'Rúben', 'André', 'Nuno', 'Bruno', 'Vitinha', 'Ricardo', 'Hélder', 'Fábio', 'Nélson', 'Renato', 'Filipe', 'Vasco', 'Luís', 'Miguel'],
+    first: ['João', 'Rodrigo', 'Martim', 'Tiago', 'Diogo', 'Rafael', 'Gonçalo', 'Pedro', 'Tomás', 'Francisco', 'Duarte', 'Bernardo', 'Rúben', 'André', 'Nuno', 'Bruno', 'Sérgio', 'Ricardo', 'Hélder', 'Fábio', 'Nélson', 'Renato', 'Filipe', 'Vasco', 'Luís', 'Miguel'],
     last: ['Silva', 'Santos', 'Ferreira', 'Pereira', 'Oliveira', 'Costa', 'Rodrigues', 'Martins', 'Jesus', 'Sousa', 'Fernandes', 'Gonçalves', 'Gomes', 'Lopes', 'Marques', 'Alves', 'Almeida', 'Ribeiro', 'Pinto', 'Carvalho', 'Teixeira', 'Moreira', 'Correia', 'Mendes', 'Nunes', 'Soares', 'Vieira', 'Monteiro', 'Cardoso', 'Rocha', 'Neves', 'Coelho'],
     female: ['Maria', 'Beatriz', 'Leonor', 'Matilde', 'Inês', 'Carolina', 'Mariana', 'Ana', 'Sofia', 'Rita', 'Joana', 'Catarina'],
   },
   BRA: {
-    first: ['Gabriel', 'Lucas', 'Matheus', 'Rafael', 'Thiago', 'Vinícius', 'Felipe', 'Bruno', 'Gustavo', 'Rodrigo', 'Éverton', 'Wesley', 'Douglas', 'Anderson', 'Diego', 'Caio', 'Renan', 'Leandro', 'Júnior', 'Danilo', 'Marcelo', 'Fabinho'],
+    first: ['Gabriel', 'Lucas', 'Matheus', 'Rafael', 'Thiago', 'Vinícius', 'Felipe', 'Bruno', 'Gustavo', 'Rodrigo', 'Éverton', 'Wesley', 'Douglas', 'Anderson', 'Diego', 'Caio', 'Renan', 'Leandro', 'Júnior', 'Danilo', 'Marcelo', 'Fábio'],
     last: ['Silva', 'Santos', 'Oliveira', 'Souza', 'Lima', 'Pereira', 'Costa', 'Ribeiro', 'Almeida', 'Carvalho', 'Nascimento', 'Araújo', 'Barbosa', 'Rocha', 'Moura', 'Cardoso', 'Teixeira', 'Freitas', 'Barros', 'Pinheiro', 'Cavalcanti', 'Farias'],
     female: ['Ana', 'Beatriz', 'Larissa', 'Camila', 'Fernanda', 'Juliana', 'Letícia', 'Bruna'],
   },
@@ -57,7 +57,7 @@ export const NAME_POOLS: Record<string, NamePool> = {
   },
   BEL: {
     first: ['Arthur', 'Louis', 'Noah', 'Jules', 'Lucas', 'Victor', 'Adam', 'Mathis', 'Wout', 'Thibaut', 'Axel', 'Yannick', 'Dries', 'Leandro', 'Jérémy', 'Senne', 'Arne', 'Maarten'],
-    last: ['Peeters', 'Janssens', 'Maes', 'Jacobs', 'Mertens', 'Willems', 'Claes', 'Goossens', 'Wouters', 'De Smet', 'Dubois', 'Lambert', 'Dupont', 'Hermans', 'Vermeulen', 'Van Damme', 'Michiels', 'Declercq', 'Aerts', 'Lemmens'],
+    last: ['Peeters', 'Janssens', 'Maes', 'Jacobs', 'Hendrickx', 'Willems', 'Claes', 'Goossens', 'Wouters', 'De Smet', 'Dubois', 'Lambert', 'Dupont', 'Hermans', 'Vermeulen', 'Van Damme', 'Michiels', 'Declercq', 'Aerts', 'Lemmens'],
     female: ['Emma', 'Louise', 'Elise', 'Marie', 'Lina', 'Nora', 'Febe', 'Lotte'],
   },
   CRO: {
@@ -67,42 +67,42 @@ export const NAME_POOLS: Record<string, NamePool> = {
   },
   URU: {
     first: ['Federico', 'Rodrigo', 'Matías', 'Diego', 'Nicolás', 'Facundo', 'Agustín', 'Maximiliano', 'Sebastián', 'Martín', 'Gastón', 'Gonzalo', 'Ronald', 'Darwin', 'Manuel', 'Mathías'],
-    last: ['Rodríguez', 'González', 'Fernández', 'Pérez', 'Martínez', 'Silva', 'Sosa', 'Suárez', 'Méndez', 'Olivera', 'Pereira', 'Cabrera', 'Núñez', 'Viera', 'Castro', 'Acosta', 'De León', 'Laxalt'],
+    last: ['Rodríguez', 'González', 'Fernández', 'Pérez', 'Martínez', 'Silva', 'Sosa', 'Suárez', 'Méndez', 'Olivera', 'Pereira', 'Cabrera', 'Núñez', 'Viera', 'Castro', 'Acosta', 'De León', 'Rivero'],
     female: ['Sofía', 'Valentina', 'Florencia', 'Lucía', 'Camila', 'Agustina'],
   },
   NGA: {
     first: ['Chinedu', 'Emeka', 'Oluwaseun', 'Tunde', 'Chukwuemeka', 'Samuel', 'Victor', 'Ahmed', 'Kelechi', 'Ademola', 'Wilfred', 'Moses', 'Ikechukwu', 'Tochukwu', 'Babajide', 'Joshua', 'Taiwo', 'Kenneth'],
-    last: ['Okafor', 'Adeyemi', 'Okonkwo', 'Eze', 'Balogun', 'Ogunleye', 'Nwosu', 'Adebayo', 'Olawale', 'Chukwu', 'Onyeka', 'Ibrahim', 'Musa', 'Obi', 'Nwankwo', 'Uzor', 'Akinola', 'Ndidi', 'Iwu', 'Ejike'],
+    last: ['Okafor', 'Adeyemi', 'Okonkwo', 'Eze', 'Balogun', 'Ogunleye', 'Nwosu', 'Adebayo', 'Olawale', 'Chukwu', 'Onyeka', 'Ibrahim', 'Musa', 'Obi', 'Nwankwo', 'Uzor', 'Akinola', 'Okeke', 'Iwu', 'Ejike'],
     female: ['Chiamaka', 'Ngozi', 'Adaeze', 'Folake', 'Amina', 'Zainab', 'Ifeoma', 'Temi'],
   },
   SEN: {
-    first: ['Moussa', 'Ibrahima', 'Mamadou', 'Cheikh', 'Pape', 'Abdoulaye', 'Idrissa', 'Ismaïla', 'Kalidou', 'Boulaye', 'Youssouf', 'Nampalys', 'Lamine', 'Babacar', 'Ousmane', 'Alioune'],
+    first: ['Moussa', 'Ibrahima', 'Mamadou', 'Cheikh', 'Pape', 'Abdoulaye', 'Idrissa', 'Ismaïla', 'Malick', 'Assane', 'Youssouf', 'Modou', 'Lamine', 'Babacar', 'Ousmane', 'Alioune'],
     last: ['Diop', 'Ndiaye', 'Sarr', 'Fall', 'Gueye', 'Sow', 'Faye', 'Diallo', 'Cissé', 'Ba', 'Mbaye', 'Seck', 'Thiam', 'Diagne', 'Kouyaté', 'Mendy', 'Ndoye', 'Diatta'],
     female: ['Awa', 'Fatou', 'Aminata', 'Mariama', 'Khady', 'Ndeye', 'Aïssatou', 'Coumba'],
   },
   USA: {
-    first: ['Tyler', 'Christian', 'Weston', 'Brenden', 'Josh', 'Zack', 'Tim', 'Gio', 'Jordan', 'DeAndre', 'Cameron', 'Brandon', 'Chase', 'Hunter', 'Cody', 'Landon', 'Clint', 'Sergiño', 'Malik', 'Jalen'],
-    last: ['Johnson', 'Williams', 'Miller', 'Davis', 'Anderson', 'Moore', 'Martin', 'Jackson', 'White', 'Harris', 'Robinson', 'Lewis', 'Young', 'Allen', 'King', 'Scott', 'Adams', 'Baker', 'Nelson', 'Carter', 'Mitchell', 'Reyna'],
+    first: ['Tyler', 'Christian', 'Weston', 'Brenden', 'Josh', 'Zack', 'Tim', 'Gavin', 'Jordan', 'DeAndre', 'Cameron', 'Brandon', 'Chase', 'Hunter', 'Cody', 'Landon', 'Clint', 'Austin', 'Malik', 'Jalen'],
+    last: ['Johnson', 'Williams', 'Miller', 'Davis', 'Anderson', 'Moore', 'Martin', 'Jackson', 'White', 'Harris', 'Robinson', 'Lewis', 'Young', 'Allen', 'King', 'Scott', 'Adams', 'Baker', 'Nelson', 'Carter', 'Mitchell', 'Collins'],
     female: ['Madison', 'Ashley', 'Taylor', 'Morgan', 'Brooke', 'Alyssa', 'Kayla', 'Jordan'],
   },
   JPN: {
-    first: ['Takumi', 'Kaoru', 'Daichi', 'Ritsu', 'Wataru', 'Hiroki', 'Takefusa', 'Junya', 'Yuto', 'Shoya', 'Kento', 'Ao', 'Daizen', 'Ayase', 'Koki', 'Reo', 'Yuki', 'Sho'],
+    first: ['Takumi', 'Kaoru', 'Daichi', 'Ritsu', 'Wataru', 'Hiroki', 'Haruto', 'Junya', 'Yuto', 'Shoya', 'Kento', 'Ao', 'Daizen', 'Ayase', 'Koki', 'Reo', 'Yuki', 'Sho'],
     last: ['Sato', 'Suzuki', 'Takahashi', 'Tanaka', 'Watanabe', 'Ito', 'Yamamoto', 'Nakamura', 'Kobayashi', 'Kato', 'Yoshida', 'Yamada', 'Sasaki', 'Yamaguchi', 'Matsumoto', 'Inoue', 'Kimura', 'Hayashi', 'Shimizu', 'Endo'],
     female: ['Yui', 'Aoi', 'Hina', 'Sakura', 'Mei', 'Rin', 'Haruka', 'Yuna'],
   },
   SWE: {
     first: ['Erik', 'Lars', 'Oscar', 'Viktor', 'Emil', 'Anton', 'Isak', 'Gustav', 'Albin', 'Filip', 'Hugo', 'Ludwig', 'Jesper', 'Mattias', 'Dejan', 'Robin', 'Pontus', 'Linus'],
-    last: ['Andersson', 'Johansson', 'Karlsson', 'Nilsson', 'Eriksson', 'Larsson', 'Olsson', 'Persson', 'Svensson', 'Gustafsson', 'Pettersson', 'Jonsson', 'Lindberg', 'Lindqvist', 'Berg', 'Holm', 'Forsberg', 'Ekdal', 'Lundgren', 'Sandberg'],
+    last: ['Andersson', 'Johansson', 'Karlsson', 'Nilsson', 'Eriksson', 'Larsson', 'Olsson', 'Persson', 'Svensson', 'Gustafsson', 'Pettersson', 'Jonsson', 'Lindberg', 'Lindqvist', 'Berg', 'Holm', 'Forsberg', 'Sjöberg', 'Lundgren', 'Sandberg'],
     female: ['Elsa', 'Alice', 'Maja', 'Ebba', 'Wilma', 'Astrid', 'Linnea', 'Freja'],
   },
   POL: {
     first: ['Jakub', 'Kacper', 'Szymon', 'Filip', 'Mateusz', 'Bartosz', 'Piotr', 'Krzysztof', 'Kamil', 'Łukasz', 'Tomasz', 'Arkadiusz', 'Grzegorz', 'Przemysław', 'Wojciech', 'Sebastian', 'Karol', 'Michał'],
-    last: ['Nowak', 'Kowalski', 'Wiśniewski', 'Wójcik', 'Kowalczyk', 'Kamiński', 'Lewandowicz', 'Zieliński', 'Szymański', 'Woźniak', 'Dąbrowski', 'Kozłowski', 'Jankowski', 'Mazur', 'Krawczyk', 'Piotrowski', 'Grabowski', 'Pawłowski', 'Michalski', 'Zając'],
+    last: ['Nowak', 'Kowalski', 'Wiśniewski', 'Wójcik', 'Kowalczyk', 'Kamiński', 'Wróbel', 'Zieliński', 'Szymański', 'Woźniak', 'Dąbrowski', 'Kozłowski', 'Jankowski', 'Mazur', 'Krawczyk', 'Piotrowski', 'Grabowski', 'Pawłowski', 'Michalski', 'Zając'],
     female: ['Zuzanna', 'Julia', 'Maja', 'Zofia', 'Hanna', 'Lena', 'Alicja', 'Natalia'],
   },
   MAR: {
-    first: ['Achraf', 'Hakim', 'Youssef', 'Sofyan', 'Nayef', 'Azzedine', 'Bilal', 'Munir', 'Abdessamad', 'Ilias', 'Amine', 'Selim', 'Zakaria', 'Noussair', 'Hamza', 'Anass', 'Ayoub', 'Karim'],
-    last: ['El Amrani', 'Benali', 'Bennani', 'Alaoui', 'Idrissi', 'Tazi', 'El Idrissi', 'Chakir', 'Amrabat', 'Boufal', 'Ounahi', 'Saïss', 'Mazraoui', 'Ziyech', 'Bounou', 'Aguerd', 'El Khannouss', 'Harit'],
+    first: ['Achraf', 'Hakim', 'Youssef', 'Sofyan', 'Nayef', 'Azzedine', 'Bilal', 'Munir', 'Othmane', 'Ilias', 'Amine', 'Selim', 'Zakaria', 'Mehdi', 'Hamza', 'Anass', 'Ayoub', 'Karim'],
+    last: ['El Amrani', 'Benali', 'Bennani', 'Alaoui', 'Idrissi', 'Tazi', 'El Idrissi', 'Chakir', 'Berrada', 'Lahlou', 'Kettani', 'Fassi', 'Ouazzani', 'Benjelloun', 'Sebti', 'Naciri', 'Chraibi', 'Lamrani'],
     female: ['Salma', 'Imane', 'Yasmine', 'Nour', 'Aya', 'Kenza', 'Rania', 'Hiba'],
   },
 };

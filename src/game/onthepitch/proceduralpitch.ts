@@ -1,4 +1,4 @@
-// Port of legacy/src/onthepitch/proceduralpitch.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/proceduralpitch.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 //
 // Generates the pitch diffuse/specular/normal textures. The C++ version wrote them into the GL
 // texture resources "pitch_0N.png", "pitch_specular_0N.png" and "pitch_normal_0N.png" (N = 1..4,
@@ -8,12 +8,12 @@
 //
 // PORT: the SDL pixel format is gone; "Uint32" colors are packed as 0xRRGGBB (see SDL_MapRGB()).
 
-import { clamp, curve, fastrandom, NormalizedClamp, pi, random, cround, type radian } from '../../blunted/base/math/bluntmath';
-import { Log, e_Notice, e_Warning } from '../../blunted/base/log';
-import { int_to_str } from '../../blunted/base/utils';
-import { FileSystem } from '../../blunted/managers/filesystem';
-import { ResourceManagerPool } from '../../blunted/managers/resourcemanagerpool';
-import { Surface } from '../../blunted/scene/resources/surface';
+import { clamp, curve, fastrandom, NormalizedClamp, pi, random, cround, type radian } from '../../engine/base/math/mathutils';
+import { Log, e_Notice, e_Warning } from '../../engine/base/log';
+import { int_to_str } from '../../engine/base/utils';
+import { FileSystem } from '../../engine/managers/filesystem';
+import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
+import { Surface } from '../../engine/scene/resources/surface';
 import { lineHalfW, pitchFullHalfH, pitchFullHalfW, pitchHalfH, pitchHalfW } from '../gamedefines';
 import { GetConfiguration, Verbose } from '../globals';
 import { Perlin } from '../misc/perlin';

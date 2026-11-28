@@ -1,4 +1,4 @@
-// Port of legacy/src/onthepitch/AIsupport/AIfunctions.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/AIsupport/AIfunctions.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 //
 // PORT: functions with C++ out-parameters return them (see docs/PORTING.md §3):
 //   AI_GetBestDribbleMovement(...)  -> { desiredDirection, desiredVelocity }
@@ -11,10 +11,10 @@
 // This is hot code (called for 22 players at 100Hz), so some vector math is written out in scalars; it computes
 // exactly the same expressions as the original.
 
-import { Vector3 } from '../../../blunted/base/math/vector3';
-import { NormalizedClamp, clamp, cround, curve, pi, signSide, type radian } from '../../../blunted/base/math/bluntmath';
-import { Line } from '../../../blunted/base/geometry/line';
-import { assert } from '../../../blunted/base/assert';
+import { Vector3 } from '../../../engine/base/math/vector3';
+import { NormalizedClamp, clamp, cround, curve, pi, signSide, type radian } from '../../../engine/base/math/mathutils';
+import { Line } from '../../../engine/base/geometry/line';
+import { assert } from '../../../engine/base/assert';
 import {
   ForceSpot,
   PassRating,

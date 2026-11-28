@@ -2,7 +2,7 @@
 // Properties::LoadFile / written with SaveFile). In the browser the configuration lives in
 // localStorage under "football.config", in the same `"name" "value"` per line format.
 
-import { Properties } from '../blunted/base/properties';
+import { Properties } from '../engine/base/properties';
 import { GetConfiguration } from '../game/globals';
 
 export const CONFIG_STORAGE_KEY = 'football.config';

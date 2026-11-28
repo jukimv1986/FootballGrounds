@@ -1,7 +1,7 @@
 // Test helper: lets the game's synchronous FileSystem read public/data straight from disk.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { FileSystem } from '../src/blunted/managers/filesystem';
+import { FileSystem } from '../src/engine/managers/filesystem';
 
 const dataRoot = join(__dirname, '..', 'public', 'data');
 

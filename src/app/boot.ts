@@ -3,8 +3,8 @@
 // renderer on #game-canvas and installs the match session runner (which owns the game loop and
 // the Web Audio backend) so StartMatchSession() works.
 
-import { DetectQuality, type RenderQuality } from '../blunted/render/quality';
-import { ThreeRenderer } from '../blunted/render/threerenderer';
+import { DetectQuality, type RenderQuality } from '../engine/render/quality';
+import { ThreeRenderer } from '../engine/render/threerenderer';
 import { GetConfiguration } from '../game/globals';
 import { InitControllers } from '../game/hid/controllers';
 import { InstallMatchSessionRunner, type MatchRenderer } from './matchsessionrunner';

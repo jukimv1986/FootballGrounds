@@ -1,0 +1,49 @@
+Football Career
+Copyright 2026 Mandarina Games
+
+Football Career is a football career game for the browser. Its match engine
+(src/engine and src/game) is an evolution of the open-source game
+GameplayFootball: a TypeScript port of its C++ code, modified and extended by
+Mandarina Games. Source files derived from that code say so in their header
+("Based on GameplayFootball src/...").
+
+This product includes software and data from the following projects.
+
+GameplayFootball
+  Copyright 2008-2015 Bastiaan Konings Schuiling
+  Released by its author into the public domain.
+  https://github.com/BazkieBumpercar/GameplayFootball
+  The match animations, player and stadium models and match sounds in
+  public/data come from this project.
+
+Google Research Football (gfootball engine)
+  Copyright 2019 Google LLC
+  Licensed under the Apache License, Version 2.0 (see LICENSE).
+  https://github.com/google-research/football
+
+GameplayFootball, cross-platform fork
+  Copyright vi3itor and contributors
+  Licensed under the Apache License, Version 2.0 (see LICENSE).
+  https://github.com/vi3itor/GameplayFootball
+
+libhungarian
+  Copyright 2004 Cyrill Stachniss
+  "This file may be freely copied and distributed!" Provided without any
+  warranty. Ported in src/game/misc/hungarian.ts.
+
+Perlin noise
+  Coherent noise function, copyright Ken Perlin, as shipped with
+  GameplayFootball. Ported in src/game/misc/perlin.ts.
+
+three.js (bundled in the web build)
+  Copyright 2010-2026 three.js authors
+  Licensed under the MIT License (see public/licenses/three.js-mit.txt).
+  https://threejs.org/
+
+Alegreya Sans and Alegreya Sans SC fonts
+  Copyright 2011 Juan Pablo del Peral (Huerta Tipografica), with Reserved
+  Font Names "Alegreya" and "Alegreya SC".
+  Licensed under the SIL Open Font License, Version 1.1
+  (see public/data/media/fonts/alegreya/OFL.txt).
+
+All clubs, leagues, sponsors and players in Football Career are fictional.

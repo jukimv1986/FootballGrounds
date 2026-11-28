@@ -1,4 +1,4 @@
-// Port of legacy/src/misc/perlin.{h,cpp}. Original: Perlin_Noise_Class (c) http://www.flipcode.com/archives/Perlin_Noise_Class.shtml,
+// Based on GameplayFootball src/misc/perlin.{h,cpp}. Original: Perlin_Noise_Class (c) http://www.flipcode.com/archives/Perlin_Noise_Class.shtml,
 // coherent noise (copyright Ken Perlin), as shipped with GameplayFootball, written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 export const SAMPLE_SIZE = 1024;

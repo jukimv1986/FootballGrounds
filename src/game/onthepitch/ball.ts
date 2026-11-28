@@ -1,15 +1,15 @@
-// Port of legacy/src/onthepitch/ball.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/ball.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Vector3, Quaternion } from '../../blunted/base/math/vector3';
-import { clamp, NormalizedClamp, pi, random, signSide, type radian } from '../../blunted/base/math/bluntmath';
-import { Log, e_Notice } from '../../blunted/base/log';
-import { ResourceManagerPool } from '../../blunted/managers/resourcemanagerpool';
-import type { Node } from '../../blunted/scene/node';
-import type { Geometry } from '../../blunted/scene/objects/geometry';
-import { Sound } from '../../blunted/scene/objects/sound';
-import type { Scene3D } from '../../blunted/scene/scene3d';
-import { e_ObjectType } from '../../blunted/scene/spatial';
-import { ObjectLoader } from '../../blunted/utils/objectloader';
+import { Vector3, Quaternion } from '../../engine/base/math/vector3';
+import { clamp, NormalizedClamp, pi, random, signSide, type radian } from '../../engine/base/math/bluntmath';
+import { Log, e_Notice } from '../../engine/base/log';
+import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
+import type { Node } from '../../engine/scene/node';
+import type { Geometry } from '../../engine/scene/objects/geometry';
+import { Sound } from '../../engine/scene/objects/sound';
+import type { Scene3D } from '../../engine/scene/scene3d';
+import { e_ObjectType } from '../../engine/scene/spatial';
+import { ObjectLoader } from '../../engine/utils/objectloader';
 import { TemporalSmoother } from '../footballutils';
 import { ballHistorySize_ms, ballPredictionSize_ms, goalDepth, goalHalfWidth, goalHeight, pitchHalfW } from '../gamedefines';
 import { EnvironmentManager, GetConfiguration, GetScene3D, IsReleaseVersion } from '../globals';

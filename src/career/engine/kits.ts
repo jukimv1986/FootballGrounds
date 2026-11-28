@@ -10,9 +10,9 @@
 //   - ResourceManagerPool.RegisterSurface(same file name): FetchSurface() is keyed by file name.
 // Logos (scoreboard) are painted the same way as 128x128 crests.
 
-import { FileSystem } from '../../blunted/managers/filesystem';
-import { ResourceManagerPool } from '../../blunted/managers/resourcemanagerpool';
-import { Surface } from '../../blunted/scene/resources/surface';
+import { FileSystem } from '../../engine/managers/filesystem';
+import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
+import { Surface } from '../../engine/scene/resources/surface';
 import { registerGeneratedUrl } from '../../ui/dom';
 import type { Registration } from './bridge';
 import type { KitPattern, RGB } from '../core/types';

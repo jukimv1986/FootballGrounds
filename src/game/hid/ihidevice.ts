@@ -1,6 +1,6 @@
 // Port of hid/ihidevice.hpp: the controller interface the match engine reads input from.
 
-import type { Vector3 } from '../../blunted/base/math/vector3';
+import type { Vector3 } from '../../engine/base/math/vector3';
 
 export enum e_HIDeviceType {
   e_HIDeviceType_Keyboard,

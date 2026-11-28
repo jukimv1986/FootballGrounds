@@ -1,12 +1,12 @@
-// Port of legacy/src/onthepitch/player/player.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/player/player.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Vector3 } from '../../../blunted/base/math/vector3';
-import { NormalizedClamp, clamp, cround, random } from '../../../blunted/base/math/bluntmath';
-import { int_to_str } from '../../../blunted/base/utils';
-import { assert } from '../../../blunted/base/assert';
-import type { Node } from '../../../blunted/scene/node';
-import type { Resource } from '../../../blunted/scene/resources/resource';
-import type { Surface } from '../../../blunted/scene/resources/surface';
+import { Vector3 } from '../../../engine/base/math/vector3';
+import { NormalizedClamp, clamp, cround, random } from '../../../engine/base/math/bluntmath';
+import { int_to_str } from '../../../engine/base/utils';
+import { assert } from '../../../engine/base/assert';
+import type { Node } from '../../../engine/scene/node';
+import type { Resource } from '../../../engine/scene/resources/resource';
+import type { Surface } from '../../../engine/scene/resources/surface';
 import {
   GetRoleName,
   ballPredictionSize_ms,

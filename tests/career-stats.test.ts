@@ -14,7 +14,7 @@ const tables = loadTables();
 
 describe('CalculateStat and its inverse', () => {
   it('matches the original formula', () => {
-    // legacy/src/utils.cpp: at the ideal age (27) the multiplier is 1.2
+    // GameplayFootball src/utils.cpp: at the ideal age (27) the multiplier is 1.2
     expect(engineAgeMultiplier(27)).toBeCloseTo(1.2, 6);
     expect(calculateStat(0.6, 0.5, 27)).toBeCloseTo(0.72, 6);
     expect(calculateStat(0.9, 0.9, 27)).toBe(1);

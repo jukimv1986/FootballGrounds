@@ -1,9 +1,9 @@
 // Port of gamedefines.{hpp,cpp}.
 // Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Vector3 } from '../blunted/base/math/vector3';
-import { tokenize, atof, atoi } from '../blunted/base/utils';
-import { FileSystem } from '../blunted/managers/filesystem';
+import { Vector3 } from '../engine/base/math/vector3';
+import { tokenize, atof, atoi } from '../engine/base/utils';
+import { FileSystem } from '../engine/managers/filesystem';
 import type { Player } from './onthepitch/player/player';
 
 export const idleVelocity = 0.0;

@@ -1,15 +1,15 @@
-// Port of legacy/src/utils/splitgeometry.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2014 (public domain / Apache-2.0).
+// Based on GameplayFootball src/utils/splitgeometry.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2014 (public domain / Apache-2.0).
 
-import { AABB } from '../../blunted/base/geometry/aabb';
-import { Vector3 } from '../../blunted/base/math/vector3';
-import { cround } from '../../blunted/base/math/bluntmath';
-import { int_to_str } from '../../blunted/base/utils';
-import { ResourceManagerPool } from '../../blunted/managers/resourcemanagerpool';
-import { Node } from '../../blunted/scene/node';
-import { Geometry } from '../../blunted/scene/objects/geometry';
-import { GetTriangleMeshElementCount, type GeometryData } from '../../blunted/scene/resources/geometrydata';
-import type { Resource } from '../../blunted/scene/resources/resource';
-import type { Scene3D } from '../../blunted/scene/scene3d';
+import { AABB } from '../../engine/base/geometry/aabb';
+import { Vector3 } from '../../engine/base/math/vector3';
+import { cround } from '../../engine/base/math/bluntmath';
+import { int_to_str } from '../../engine/base/utils';
+import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
+import { Node } from '../../engine/scene/node';
+import { Geometry } from '../../engine/scene/objects/geometry';
+import { GetTriangleMeshElementCount, type GeometryData } from '../../engine/scene/resources/geometrydata';
+import type { Resource } from '../../engine/scene/resources/resource';
+import type { Scene3D } from '../../engine/scene/scene3d';
 
 interface GeomIndex {
   x: number;
@@ -18,7 +18,7 @@ interface GeomIndex {
 }
 
 /**
- * Port of blunted base/geometry/trianglemeshutils GetTriangleMeshAABB (not part of the ported
+ * Based on the upstream engine's base/geometry/trianglemeshutils GetTriangleMeshAABB (not part of the ported
  * foundation, only used here). Only looks at the position block of the vertex data.
  */
 function GetTriangleMeshAABB(vertices: Float32Array, verticesDataSize: number, indices: readonly number[]): AABB {

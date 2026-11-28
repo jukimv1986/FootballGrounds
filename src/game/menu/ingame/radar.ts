@@ -6,7 +6,7 @@
 // cheaper per frame in the browser, and the team colors are actually used (C++: "todo: use
 // colors!"): fill = the team's first color, outline = its second color. Without a DOM it is inert.
 
-import type { Vector3 } from '../../../blunted/base/math/vector3';
+import type { Vector3 } from '../../../engine/base/math/vector3';
 import { pitchHalfH, pitchHalfW } from '../../gamedefines';
 import type { Match } from '../../onthepitch/match';
 import { Gui2View, type Gui2WindowManager } from '../../ui/gui2';

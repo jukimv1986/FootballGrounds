@@ -4,7 +4,7 @@
 //
 // PORT: drawn as small DOM bars instead of an Image2D; only created by Match in debug builds.
 
-import type { Vector3 } from '../../../blunted/base/math/vector3';
+import type { Vector3 } from '../../../engine/base/math/vector3';
 import type { Match } from '../../onthepitch/match';
 import { Gui2View, type Gui2WindowManager } from '../../ui/gui2';
 

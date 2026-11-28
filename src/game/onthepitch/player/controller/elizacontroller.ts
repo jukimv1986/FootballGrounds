@@ -1,9 +1,9 @@
-// Port of legacy/src/onthepitch/player/controller/elizacontroller.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/player/controller/elizacontroller.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Vector3 } from '../../../../blunted/base/math/vector3';
-import { NormalizedClamp, clamp, curve, pi, random, signSide } from '../../../../blunted/base/math/bluntmath';
-import { Line } from '../../../../blunted/base/geometry/line';
-import { assert } from '../../../../blunted/base/assert';
+import { Vector3 } from '../../../../engine/base/math/vector3';
+import { NormalizedClamp, clamp, curve, pi, random, signSide } from '../../../../engine/base/math/bluntmath';
+import { Line } from '../../../../engine/base/geometry/line';
+import { assert } from '../../../../engine/base/assert';
 import {
   ForceSpot,
   PlayerCommand,

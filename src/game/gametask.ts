@@ -8,7 +8,7 @@
 // PORT: single-threaded, so the mutexes and the threaded UpdateFullbodyModel / UploadFullbodyModel
 // commands are plain loops. The menu scene (3D menu background) is not ported: the menus are DOM.
 
-import type { Geometry } from '../blunted/scene/objects/geometry';
+import type { Geometry } from '../engine/scene/objects/geometry';
 import { GetControllers, GetMenuTask, GetScheduler, Verbose } from './globals';
 import { Match } from './onthepitch/match';
 import type { Player } from './onthepitch/player/player';

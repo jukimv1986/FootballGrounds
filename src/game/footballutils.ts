@@ -1,13 +1,13 @@
-// Port of legacy/src/utils.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/utils.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 // PORT: renamed to footballutils.ts (avoids clashing with the utils/ directory).
 
-import { Vector3, Quaternion } from '../blunted/base/math/vector3';
-import { NormalizedClamp, clamp, cround, curve, pi, type radian } from '../blunted/base/math/bluntmath';
-import { CircularBuffer } from '../blunted/base/circularbuffer';
-import { assert } from '../blunted/base/assert';
-import { Log, e_FatalError } from '../blunted/base/log';
-import { real_to_str, tokenize } from '../blunted/base/utils';
-import type { Camera } from '../blunted/scene/objects/camera';
+import { Vector3, Quaternion } from '../engine/base/math/vector3';
+import { NormalizedClamp, clamp, cround, curve, pi, type radian } from '../engine/base/math/bluntmath';
+import { CircularBuffer } from '../engine/base/circularbuffer';
+import { assert } from '../engine/base/assert';
+import { Log, e_FatalError } from '../engine/base/log';
+import { real_to_str, tokenize } from '../engine/base/utils';
+import type { Camera } from '../engine/scene/objects/camera';
 import { GetConfiguration } from './globals';
 import { _default_QuantizedDirectionBias, e_Velocity, temporalSmoother_history_ms } from './gamedefines';
 

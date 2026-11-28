@@ -1,10 +1,10 @@
 // Goal replays. The C++ game answered Match::sig_OnExtendedReplayMoment (6 s after a goal, with
 // the match paused) with its replay page, which auto-ran the replay buffer at real-time speed
-// from the "cam 1" replay camera and unpaused the match when done (legacy/src/menu/ingame/
+// from the "cam 1" replay camera and unpaused the match when done (GameplayFootball src/menu/ingame/
 // replaymenu.cpp, gamepage.cpp). This reproduces that flow for the browser runtime; the pass or
 // shot button skips the replay.
 
-import { clamp } from '../blunted/base/math/bluntmath';
+import { clamp } from '../engine/base/math/bluntmath';
 import { GetControllers, GetScheduler } from '../game/globals';
 import { e_ButtonFunction } from '../game/hid/ihidevice';
 import type { Match } from '../game/onthepitch/match';

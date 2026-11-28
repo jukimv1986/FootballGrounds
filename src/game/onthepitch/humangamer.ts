@@ -1,4 +1,4 @@
-// Port of legacy/src/onthepitch/humangamer.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/humangamer.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
 import type { IHIDevice } from '../hid/ihidevice';
 import { HumanController } from './player/controller/humancontroller';

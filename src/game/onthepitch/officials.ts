@@ -1,13 +1,13 @@
-// Port of legacy/src/onthepitch/officials.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/officials.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Vector3 } from '../../blunted/base/math/vector3';
-import { ResourceManagerPool } from '../../blunted/managers/resourcemanagerpool';
-import type { Node } from '../../blunted/scene/node';
-import { Geometry } from '../../blunted/scene/objects/geometry';
-import type { Resource } from '../../blunted/scene/resources/resource';
-import type { Surface } from '../../blunted/scene/resources/surface';
-import { e_LocalMode } from '../../blunted/scene/spatial';
-import { ObjectLoader } from '../../blunted/utils/objectloader';
+import { Vector3 } from '../../engine/base/math/vector3';
+import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
+import type { Node } from '../../engine/scene/node';
+import { Geometry } from '../../engine/scene/objects/geometry';
+import type { Resource } from '../../engine/scene/resources/resource';
+import type { Surface } from '../../engine/scene/resources/surface';
+import { e_LocalMode } from '../../engine/scene/spatial';
+import { ObjectLoader } from '../../engine/utils/objectloader';
 import { PlayerData } from '../data/playerdata';
 import { e_FunctionType } from '../gamedefines';
 import type { Match } from './match';

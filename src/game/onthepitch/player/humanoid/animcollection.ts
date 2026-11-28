@@ -1,17 +1,17 @@
-// Port of legacy/src/onthepitch/player/humanoid/animcollection.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/player/humanoid/animcollection.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Vector3, Quaternion } from '../../../../blunted/base/math/vector3';
-import { ModulateIntoRange, NormalizedClamp, clamp, cround, curve, pi, type radian } from '../../../../blunted/base/math/bluntmath';
-import { assert } from '../../../../blunted/base/assert';
-import { Log, e_FatalError, e_Notice } from '../../../../blunted/base/log';
-import { Properties } from '../../../../blunted/base/properties';
-import { GetVectorFromString, atof, int_to_str, real_to_str } from '../../../../blunted/base/utils';
-import { FileSystem } from '../../../../blunted/managers/filesystem';
-import type { Node } from '../../../../blunted/scene/node';
-import type { Geometry } from '../../../../blunted/scene/objects/geometry';
-import type { Scene3D } from '../../../../blunted/scene/scene3d';
-import { e_LocalMode, e_ObjectType } from '../../../../blunted/scene/spatial';
-import { ObjectLoader } from '../../../../blunted/utils/objectloader';
+import { Vector3, Quaternion } from '../../../../engine/base/math/vector3';
+import { ModulateIntoRange, NormalizedClamp, clamp, cround, curve, pi, type radian } from '../../../../engine/base/math/bluntmath';
+import { assert } from '../../../../engine/base/assert';
+import { Log, e_FatalError, e_Notice } from '../../../../engine/base/log';
+import { Properties } from '../../../../engine/base/properties';
+import { GetVectorFromString, atof, int_to_str, real_to_str } from '../../../../engine/base/utils';
+import { FileSystem } from '../../../../engine/managers/filesystem';
+import type { Node } from '../../../../engine/scene/node';
+import type { Geometry } from '../../../../engine/scene/objects/geometry';
+import type { Scene3D } from '../../../../engine/scene/scene3d';
+import { e_LocalMode, e_ObjectType } from '../../../../engine/scene/spatial';
+import { ObjectLoader } from '../../../../engine/utils/objectloader';
 import {
   dribbleVelocity,
   dribbleWalkSwitch,

@@ -1,22 +1,22 @@
-// Port of legacy/src/onthepitch/player/humanoid/humanoidbase.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/player/humanoid/humanoidbase.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 //
 // The core of the player animation/movement system: selects motion captured animations, applies
 // them to the joint node hierarchy, computes the resulting movement ("smuggling" the animation
 // towards desired directions) and CPU-skins the full body mesh from the joints.
 
-import { Quaternion, Vector3 } from '../../../../blunted/base/math/vector3';
-import { ModulateIntoRange, NormalizedClamp, clamp, curve, pi, random, signSide, type radian } from '../../../../blunted/base/math/bluntmath';
-import { assert } from '../../../../blunted/base/assert';
-import { Log, e_FatalError } from '../../../../blunted/base/log';
-import { GetVectorFromString, atof, atoi, int_to_str, real_to_str } from '../../../../blunted/base/utils';
-import { ResourceManagerPool } from '../../../../blunted/managers/resourcemanagerpool';
-import { Node } from '../../../../blunted/scene/node';
-import { Geometry } from '../../../../blunted/scene/objects/geometry';
-import { e_LocalMode_Absolute } from '../../../../blunted/scene/spatial';
-import type { Scene3D } from '../../../../blunted/scene/scene3d';
-import { GetTriangleMeshElementCount, type GeometryData, type MaterializedTriangleMesh } from '../../../../blunted/scene/resources/geometrydata';
-import type { Resource } from '../../../../blunted/scene/resources/resource';
-import type { Surface } from '../../../../blunted/scene/resources/surface';
+import { Quaternion, Vector3 } from '../../../../engine/base/math/vector3';
+import { ModulateIntoRange, NormalizedClamp, clamp, curve, pi, random, signSide, type radian } from '../../../../engine/base/math/bluntmath';
+import { assert } from '../../../../engine/base/assert';
+import { Log, e_FatalError } from '../../../../engine/base/log';
+import { GetVectorFromString, atof, atoi, int_to_str, real_to_str } from '../../../../engine/base/utils';
+import { ResourceManagerPool } from '../../../../engine/managers/resourcemanagerpool';
+import { Node } from '../../../../engine/scene/node';
+import { Geometry } from '../../../../engine/scene/objects/geometry';
+import { e_LocalMode_Absolute } from '../../../../engine/scene/spatial';
+import type { Scene3D } from '../../../../engine/scene/scene3d';
+import { GetTriangleMeshElementCount, type GeometryData, type MaterializedTriangleMesh } from '../../../../engine/scene/resources/geometrydata';
+import type { Resource } from '../../../../engine/scene/resources/resource';
+import type { Surface } from '../../../../engine/scene/resources/surface';
 import {
   Float32Key,
   PlayerCommand,

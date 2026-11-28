@@ -1,27 +1,27 @@
-// Port of legacy/src/onthepitch/match.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/match.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import type { AABB } from '../../blunted/base/geometry/aabb';
-import { Line } from '../../blunted/base/geometry/line';
-import { Triangle } from '../../blunted/base/geometry/triangle';
-import { Vector3, Quaternion } from '../../blunted/base/math/vector3';
-import { clamp, cround, NormalizedClamp, pi, random, signSide, type radian } from '../../blunted/base/math/bluntmath';
-import { assert } from '../../blunted/base/assert';
-import { CircularBuffer } from '../../blunted/base/circularbuffer';
-import { Log, e_Notice } from '../../blunted/base/log';
-import { atof, get_file_extension, ValueHistory } from '../../blunted/base/utils';
-import { FileSystem } from '../../blunted/managers/filesystem';
-import { ResourceManagerPool } from '../../blunted/managers/resourcemanagerpool';
-import { Node } from '../../blunted/scene/node';
-import { Camera } from '../../blunted/scene/objects/camera';
-import type { Geometry } from '../../blunted/scene/objects/geometry';
-import type { Light } from '../../blunted/scene/objects/light';
-import { Sound } from '../../blunted/scene/objects/sound';
-import { GetTriangleMeshElementCount, type MaterializedTriangleMesh } from '../../blunted/scene/resources/geometrydata';
-import type { Resource } from '../../blunted/scene/resources/resource';
-import type { Surface } from '../../blunted/scene/resources/surface';
-import type { Scene3D } from '../../blunted/scene/scene3d';
-import { e_LocalMode, e_ObjectType, type Spatial } from '../../blunted/scene/spatial';
-import { ObjectLoader } from '../../blunted/utils/objectloader';
+import type { AABB } from '../../engine/base/geometry/aabb';
+import { Line } from '../../engine/base/geometry/line';
+import { Triangle } from '../../engine/base/geometry/triangle';
+import { Vector3, Quaternion } from '../../engine/base/math/vector3';
+import { clamp, cround, NormalizedClamp, pi, random, signSide, type radian } from '../../engine/base/math/bluntmath';
+import { assert } from '../../engine/base/assert';
+import { CircularBuffer } from '../../engine/base/circularbuffer';
+import { Log, e_Notice } from '../../engine/base/log';
+import { atof, get_file_extension, ValueHistory } from '../../engine/base/utils';
+import { FileSystem } from '../../engine/managers/filesystem';
+import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
+import { Node } from '../../engine/scene/node';
+import { Camera } from '../../engine/scene/objects/camera';
+import type { Geometry } from '../../engine/scene/objects/geometry';
+import type { Light } from '../../engine/scene/objects/light';
+import { Sound } from '../../engine/scene/objects/sound';
+import { GetTriangleMeshElementCount, type MaterializedTriangleMesh } from '../../engine/scene/resources/geometrydata';
+import type { Resource } from '../../engine/scene/resources/resource';
+import type { Surface } from '../../engine/scene/resources/surface';
+import type { Scene3D } from '../../engine/scene/scene3d';
+import { e_LocalMode, e_ObjectType, type Spatial } from '../../engine/scene/spatial';
+import { ObjectLoader } from '../../engine/utils/objectloader';
 import type { MatchData } from '../data/matchdata';
 import { TemporalSmoother } from '../footballutils';
 import {

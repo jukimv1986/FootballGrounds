@@ -3,7 +3,7 @@
 // they render as absolutely positioned DOM elements inside the #hud layer. Without a DOM (tests)
 // they are inert.
 
-import type { Vector3 } from '../../blunted/base/math/vector3';
+import type { Vector3 } from '../../engine/base/math/vector3';
 
 const hasDOM = typeof document !== 'undefined';
 

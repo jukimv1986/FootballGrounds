@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { installDiskFileSystem } from './helpers';
-import { Vector3 } from '../src/blunted/base/math/vector3';
+import { Vector3 } from '../src/engine/base/math/vector3';
 import { Database } from '../src/game/data/database';
 import { SetDB } from '../src/game/globals';
 import { Gui2WindowManager } from '../src/game/ui/gui2';

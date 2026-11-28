@@ -5,15 +5,15 @@
 //
 // Boot (app side):
 //   InitControllers();                                   // src/game/hid/controllers.ts
-//   const renderer = new ThreeRenderer(canvas);          // src/blunted/render/threerenderer.ts
+//   const renderer = new ThreeRenderer(canvas);          // src/engine/render/threerenderer.ts
 //   InstallMatchSessionRunner({ renderer });             // registers SetMatchSessionRunner()
 //   ... StartMatchSession({ homeTeamDatabaseID, awayTeamDatabaseID, sides: [...] })
 
-import { WebAudioBackend } from '../blunted/audio/webaudio';
-import { FileSystem } from '../blunted/managers/filesystem';
-import { ResourceManagerPool } from '../blunted/managers/resourcemanagerpool';
-import type { Camera } from '../blunted/scene/objects/camera';
-import type { Scene3D } from '../blunted/scene/scene3d';
+import { WebAudioBackend } from '../engine/audio/webaudio';
+import { FileSystem } from '../engine/managers/filesystem';
+import { ResourceManagerPool } from '../engine/managers/resourcemanagerpool';
+import type { Camera } from '../engine/scene/objects/camera';
+import type { Scene3D } from '../engine/scene/scene3d';
 import { MatchData } from '../game/data/matchdata';
 import { _default_Difficulty, _default_MatchDuration, e_MatchPhase } from '../game/gamedefines';
 import { GameLoop, type FrameInfo } from '../game/gameloop';

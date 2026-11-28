@@ -1,4 +1,4 @@
-// Port of legacy/src/onthepitch/AIsupport/mentalimage.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/AIsupport/mentalimage.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 //
 // A snapshot of the match state (players and ball predictions) as a player perceives it, to be read back later with
 // a reaction time delay (Match keeps a history of these, one per 10ms).
@@ -6,8 +6,8 @@
 // PORT: GetPlayerImage() and GetTeamPlayerImages() return FRESH PlayerImage copies on every call (like the by-value
 // C++ returns), so callers may modify the returned images freely.
 
-import { Vector3 } from '../../../blunted/base/math/vector3';
-import { assert } from '../../../blunted/base/assert';
+import { Vector3 } from '../../../engine/base/math/vector3';
+import { assert } from '../../../engine/base/assert';
 import { PlayerImage, ballPredictionSize_ms, walkVelocity } from '../../gamedefines';
 import type { Match } from '../match';
 import type { Player } from '../player/player';

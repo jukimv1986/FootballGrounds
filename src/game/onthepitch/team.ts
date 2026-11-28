@@ -1,21 +1,21 @@
-// Port of legacy/src/onthepitch/team.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/team.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 //
 // CAREER: SetLockedHumanPlayer()/GetLockedHumanPlayer() lock the (first) human gamer of this team onto one player
 // ("be a pro"): while that player is active, the gamer is always attached to him and neither automatic switching nor
 // the switch button move him to another player. With no lock set (-1, the default) everything behaves as the original.
 
-import type { Vector3 } from '../../blunted/base/math/vector3';
-import { clamp } from '../../blunted/base/math/bluntmath';
-import { assert } from '../../blunted/base/assert';
-import { Log, e_Notice } from '../../blunted/base/log';
-import { int_to_str } from '../../blunted/base/utils';
-import { FileSystem } from '../../blunted/managers/filesystem';
-import { ResourceManagerPool } from '../../blunted/managers/resourcemanagerpool';
-import { Node } from '../../blunted/scene/node';
-import { e_LocalMode } from '../../blunted/scene/spatial';
-import { ObjectLoader } from '../../blunted/utils/objectloader';
-import type { Resource } from '../../blunted/scene/resources/resource';
-import type { Surface } from '../../blunted/scene/resources/surface';
+import type { Vector3 } from '../../engine/base/math/vector3';
+import { clamp } from '../../engine/base/math/bluntmath';
+import { assert } from '../../engine/base/assert';
+import { Log, e_Notice } from '../../engine/base/log';
+import { int_to_str } from '../../engine/base/utils';
+import { FileSystem } from '../../engine/managers/filesystem';
+import { ResourceManagerPool } from '../../engine/managers/resourcemanagerpool';
+import { Node } from '../../engine/scene/node';
+import { e_LocalMode } from '../../engine/scene/spatial';
+import { ObjectLoader } from '../../engine/utils/objectloader';
+import type { Resource } from '../../engine/scene/resources/resource';
+import type { Surface } from '../../engine/scene/resources/surface';
 import { FormationEntry, e_MatchPhase, e_PlayerRole, e_TouchType, playerNum } from '../gamedefines';
 import { GetMenuTask, Verbose } from '../globals';
 import { e_ButtonFunction, type IHIDevice } from '../hid/ihidevice';

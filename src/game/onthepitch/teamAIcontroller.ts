@@ -1,11 +1,11 @@
-// Port of legacy/src/onthepitch/teamAIcontroller.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
+// Based on GameplayFootball src/onthepitch/teamAIcontroller.{hpp,cpp}. Original: written by bastiaan konings schuiling 2008 - 2015 (public domain / Apache-2.0).
 
-import { Vector3 } from '../../blunted/base/math/vector3';
-import { NormalizedClamp, clamp, cround, curve, pi, random } from '../../blunted/base/math/bluntmath';
-import { Line } from '../../blunted/base/geometry/line';
-import { Properties } from '../../blunted/base/properties';
-import { assert } from '../../blunted/base/assert';
-import { atof } from '../../blunted/base/utils';
+import { Vector3 } from '../../engine/base/math/vector3';
+import { NormalizedClamp, clamp, cround, curve, pi, random } from '../../engine/base/math/bluntmath';
+import { Line } from '../../engine/base/geometry/line';
+import { Properties } from '../../engine/base/properties';
+import { assert } from '../../engine/base/assert';
+import { atof } from '../../engine/base/utils';
 import { e_PlayerRole, e_SetPiece, pitchHalfH, pitchHalfW, type FormationEntry } from '../gamedefines';
 import { Verbose } from '../globals';
 import { AI_GetAdaptedFormationPosition, AI_GetClosestPlayer, AI_GetClosestPlayers, AI_GetMindSet, AI_GetOffsideLine } from './AIsupport/AIfunctions';

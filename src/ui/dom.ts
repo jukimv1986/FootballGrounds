@@ -1,5 +1,7 @@
 // Tiny DOM helpers shared by all UI code (menus, career screens, HUD).
 
+import { FileSystem } from '../engine/managers/filesystem';
+
 type Child = Node | string | number | null | undefined | false | Child[];
 type Attrs = Record<string, unknown> & {
   class?: string;
@@ -53,5 +55,5 @@ export function registerGeneratedUrl(path: string, url: string | null): void {
 export function dataUrl(path: string): string {
   const generated = generatedUrls.get(path);
   if (generated) return generated;
-  return './data/' + path.split('/').map(encodeURIComponent).join('/');
+  return FileSystem.Url(path);
 }

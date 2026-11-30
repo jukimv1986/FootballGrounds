@@ -1,6 +1,7 @@
 // Friendly error panel for uncaught errors / rejections (and boot failures). It sits above
 // everything (menus, HUD, canvas) and offers reload / dismiss plus the technical details.
 
+import { IsAssetsUpdatedError } from '../engine/managers/filesystem';
 import { h } from './dom';
 
 let panel: HTMLElement | null = null;
@@ -43,6 +44,10 @@ export function showErrorPanel(error: unknown, o: ErrorPanelOptions = {}): void 
     return;
   }
   const { message, detail } = describe(error);
+  if (IsAssetsUpdatedError(error)) {
+    // a file of an older version of the game is gone: only a reload helps
+    o = { title: 'Football Career was updated', hint: 'A new version of the game was published since this page was opened. Reload to play the new version. Your settings and career saves are kept.', ...o };
+  }
   panel?.remove();
   const close = () => {
     panel?.remove();

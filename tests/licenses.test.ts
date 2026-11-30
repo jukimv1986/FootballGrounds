@@ -17,7 +17,7 @@ describe('open-source licenses', () => {
     expect(entries.map((e) => e.name)).toContain('GameplayFootball');
     for (const e of entries) {
       if (!e.text) continue;
-      const path = 'public/' + e.text.href.replace(/^\.?\//, '');
+      const path = 'public/' + e.text.href.replace(/^\.?\//, '').replace(/\?.*$/, '');
       expect(existsSync(root + path), `${e.name}: ${e.text.href}`).toBe(true);
     }
   });

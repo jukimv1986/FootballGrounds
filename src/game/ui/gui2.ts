@@ -4,6 +4,7 @@
 // they are inert.
 
 import type { Vector3 } from '../../engine/base/math/vector3';
+import { FileSystem } from '../../engine/managers/filesystem';
 
 const hasDOM = typeof document !== 'undefined';
 
@@ -254,7 +255,7 @@ export class Gui2Image extends Gui2View {
   /** path relative to the data root, e.g. "media/menu/league.png" */
   LoadImage(filename: string): void {
     if (this.element) {
-      this.element.style.backgroundImage = `url("./data/${filename}")`;
+      this.element.style.backgroundImage = `url("${FileSystem.Url(filename)}")`;
       this.element.style.backgroundSize = '100% 100%';
     }
   }

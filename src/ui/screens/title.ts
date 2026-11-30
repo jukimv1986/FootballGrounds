@@ -10,6 +10,7 @@ import { HINT_NAVIGATE, HINT_SELECT, hintBar, showModal, showToast } from '../wi
 import { openQuickMatch } from './quickmatch';
 import { createSettingsScreen } from './settings';
 import { createCreditsScreen } from './credits';
+import { IsGameUpdatedError, showGameUpdated } from '../update';
 
 export const APP_VERSION = '0.1.0';
 
@@ -29,7 +30,8 @@ async function openCareer(): Promise<void> {
     mod.openCareerMenu();
   } catch (e) {
     console.error('career mode failed to load', e);
-    careerComingSoon();
+    if (await IsGameUpdatedError(e)) showGameUpdated('Career mode');
+    else careerComingSoon();
   }
 }
 

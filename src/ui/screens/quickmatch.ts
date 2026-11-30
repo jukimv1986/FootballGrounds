@@ -18,6 +18,7 @@ import { createLoadingScreen } from './loading';
 import { createMatchOptionsScreen } from './matchoptions';
 import { createResultScreen } from './result';
 import { showTitleScreen } from './title';
+import { IsAssetsUpdatedError, showGameUpdated } from '../update';
 
 export interface QuickMatchSetup {
   homeTeamID: number;
@@ -337,6 +338,7 @@ export async function launchQuickMatch(setup: QuickMatchSetup): Promise<void> {
     back(); // leave the loading screen
     const message = e instanceof Error ? e.message : String(e);
     if (/match engine not available/i.test(message)) engineUnavailable();
+    else if (IsAssetsUpdatedError(e)) showGameUpdated('Quick match');
     else
       showModal({
         kicker: 'Quick match',

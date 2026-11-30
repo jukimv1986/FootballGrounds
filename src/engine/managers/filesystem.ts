@@ -21,6 +21,30 @@ function normalize(path: string): string {
   return parts.join('/');
 }
 
+/**
+ * Thrown when a file the running page expects is gone because a newer version of the game was
+ * published since the page was loaded (its manifest no longer matches the server's). Reloading
+ * the page fixes it.
+ */
+export class AssetsUpdatedError extends Error {
+  constructor(readonly path: string) {
+    super(`Football Career was updated since this page was opened (${path} is no longer part of the game). Reload the page to get the new version.`);
+    this.name = 'AssetsUpdatedError';
+  }
+}
+
+export function IsAssetsUpdatedError(error: unknown): error is AssetsUpdatedError {
+  return error instanceof AssetsUpdatedError || (error instanceof Error && error.name === 'AssetsUpdatedError');
+}
+
+interface ManifestJson {
+  /** hash over every file and its hash: changes whenever the game data changes */
+  version?: string;
+  files: string[];
+  /** short content hash per file (same order as files), appended to its URL as ?v= */
+  hashes?: string[];
+}
+
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp)$/i;
 const BINARY_EXT = /\.(wav|ogg|mp3|sqlite|ttf)$/i;
 
@@ -28,6 +52,8 @@ class FileSystemImpl {
   baseUrl = './data/';
   protected manifest: string[] = [];
   protected manifestSet = new Set<string>();
+  protected hashes = new Map<string, string>();
+  protected version = '';
   protected byFileName = new Map<string, string[]>();
   protected texts = new Map<string, string>();
   protected binaries = new Map<string, ArrayBuffer>();
@@ -39,9 +65,12 @@ class FileSystemImpl {
     return normalize(path);
   }
 
-  SetManifest(files: string[]): void {
+  SetManifest(files: string[], hashes?: string[], version = ''): void {
     this.manifest = files.map(normalize);
     this.manifestSet = new Set(this.manifest);
+    this.hashes.clear();
+    if (hashes) this.manifest.forEach((f, i) => hashes[i] && this.hashes.set(f, hashes[i]));
+    this.version = version;
     this.byFileName.clear();
     for (const f of this.manifest) {
       const name = f.substring(f.lastIndexOf('/') + 1).toLowerCase();
@@ -51,11 +80,39 @@ class FileSystemImpl {
     }
   }
 
-  async LoadManifest(): Promise<void> {
-    const res = await fetch(this.baseUrl + 'manifest.json');
+  protected async FetchManifest(cache: RequestCache): Promise<ManifestJson> {
+    const res = await fetch(this.baseUrl + 'manifest.json', { cache });
     if (!res.ok) throw new Error(`could not load asset manifest (${res.status})`);
-    const json = (await res.json()) as { files: string[] };
-    this.SetManifest(json.files);
+    return (await res.json()) as ManifestJson;
+  }
+
+  async LoadManifest(): Promise<void> {
+    // always revalidate: a cached manifest of an older version would point at files that are gone
+    const json = await this.FetchManifest('no-cache');
+    this.SetManifest(json.files, json.hashes, json.version ?? '');
+  }
+
+  /** version of the loaded manifest ('' when it has none) */
+  GetVersion(): string {
+    return this.version;
+  }
+
+  /** true when the server's manifest no longer matches the one this page loaded */
+  async IsOutdated(): Promise<boolean> {
+    try {
+      const json = await this.FetchManifest('no-store');
+      if (json.version !== undefined || this.version !== '') return (json.version ?? '') !== this.version;
+      return json.files.map(normalize).join('\n') !== this.manifest.join('\n');
+    } catch {
+      return false;
+    }
+  }
+
+  /** URL of a data file, with its content hash as cache buster when the manifest has one */
+  Url(path: string): string {
+    const p = normalize(path);
+    const hash = this.hashes.get(p);
+    return this.baseUrl + p.split('/').map(encodeURIComponent).join('/') + (hash ? `?v=${hash}` : '');
   }
 
   Exists(path: string): boolean {
@@ -112,9 +169,13 @@ class FileSystemImpl {
   }
 
   protected async LoadOne(p: string): Promise<void> {
-    const url = this.baseUrl + p.split('/').map(encodeURIComponent).join('/');
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`could not load ${p} (${res.status})`);
+    const res = await fetch(this.Url(p));
+    // single-page-app hosts answer a missing file with the game's index.html (200) instead of a 404
+    const missing = res.status === 404 || (res.ok && !/\.html?$/i.test(p) && /text\/html/i.test(res.headers.get('content-type') ?? ''));
+    if (missing || !res.ok) {
+      if (missing && (await this.IsOutdated())) throw new AssetsUpdatedError(p);
+      throw new Error(`could not load ${p} (${missing ? 404 : res.status})`);
+    }
     if (IMAGE_EXT.test(p)) {
       const blob = await res.blob();
       if (typeof createImageBitmap !== 'undefined') {

@@ -16,6 +16,7 @@ import type { CareerState, KitPattern, MatchReport } from '../core/types';
 import { ABANDON_RESIMULATE_MINUTE, kitNumbers, registerMatch, resultMinute, resultToOutcome, sideIdentity, unregisterCareer, type ConversionInfo, type Registration } from './bridge';
 import { prepareKits } from './kits';
 import { crestSvgUrl } from '../ui/components';
+import { IsAssetsUpdatedError } from '../../engine/managers/filesystem';
 
 export interface PlayResult {
   report: MatchReport | null;
@@ -89,7 +90,11 @@ export async function playPendingMatch3D(state: CareerState, hooks: PlayHooks = 
       onLoadProgress: hooks.onLoadProgress,
     });
   } catch (e) {
-    note = e instanceof Error && /not available/.test(e.message) ? 'The 3D match engine is not available — the match was simulated.' : `The 3D match failed (${e instanceof Error ? e.message : String(e)}) — the match was simulated.`;
+    note = IsAssetsUpdatedError(e)
+      ? 'Football Career was updated since this page was opened, so the match was simulated. Reload the page to play your matches in 3D again.'
+      : e instanceof Error && /not available/.test(e.message)
+        ? 'The 3D match engine is not available — the match was simulated.'
+        : `The 3D match failed (${e instanceof Error ? e.message : String(e)}) — the match was simulated.`;
   } finally {
     unregisterCareer(db);
   }

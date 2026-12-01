@@ -12,6 +12,9 @@ import { PatchPhongShader } from './shaders';
 
 const ALPHA_TEST = 0.12;
 
+/** NEW: strength of the players' rim light per material (skin least, so faces keep their shape) */
+const RIM_STRENGTH: Record<NonNullable<Material['shading']>, string> = { skin: '0.18', cloth: '0.4', leather: '0.3', hair: '0.3' };
+
 type TexImage = ImageBitmap | HTMLImageElement | HTMLCanvasElement | OffscreenCanvas;
 
 let nextTextureId = 1;
@@ -160,14 +163,24 @@ export class MaterialEntry {
     this.uSelfIllumination = { value: source.self_illumination.coords[0] };
     this.uIlluminationMap = { value: null };
     const hasIllumMap = illumination !== null;
-    if (hasIllumMap) mat.defines = { FB_ILLUMINATION_MAP: '' };
+    const defines: Record<string, string> = {};
+    if (hasIllumMap) defines.FB_ILLUMINATION_MAP = '';
+    // NEW: player materials get their own lighting (skin, cloth, leather, hair) plus a rim light
+    const shading = source.shading;
+    if (shading) {
+      defines.FB_PLAYER = '';
+      defines[`FB_SHADING_${shading.toUpperCase()}`] = '';
+      defines.FB_RIM_STRENGTH = RIM_STRENGTH[shading];
+    }
+    if (Object.keys(defines).length > 0) mat.defines = defines;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.fbSelfIllumination = this.uSelfIllumination;
       shader.uniforms.fbFogMax = library.fogMax;
       if (hasIllumMap) shader.uniforms.fbIlluminationMap = this.uIlluminationMap;
       PatchPhongShader(shader);
     };
-    mat.customProgramCacheKey = () => (hasIllumMap ? 'fb-phong-illum' : 'fb-phong');
+    const programKey = `fb-phong${hasIllumMap ? '-illum' : ''}${shading ? '-' + shading : ''}`;
+    mat.customProgramCacheKey = () => programKey;
     this.material = mat;
     for (const t of [diffuse, normal, specular, illumination]) t?.users.add(this);
     this.ApplyTextures(library.alphaToCoverage);
@@ -239,7 +252,7 @@ export class MaterialLibrary {
     const specular = this.GetTexture(m.specularTexture, false);
     const illumination = this.GetTexture(m.illuminationTexture, false);
     const selfIllum = m.self_illumination ? m.self_illumination.coords[0] : 0;
-    const key = `${diffuse?.id ?? 0}|${normal?.id ?? 0}|${specular?.id ?? 0}|${illumination?.id ?? 0}|${m.shininess}|${m.specular_amount}|${selfIllum}`;
+    const key = `${diffuse?.id ?? 0}|${normal?.id ?? 0}|${specular?.id ?? 0}|${illumination?.id ?? 0}|${m.shininess}|${m.specular_amount}|${selfIllum}|${m.shading ?? ''}`;
     let entry = this.materials.get(key);
     if (!entry) {
       entry = new MaterialEntry(key, diffuse, normal, specular, illumination, m, this);

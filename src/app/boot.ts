@@ -3,10 +3,11 @@
 // renderer on #game-canvas and installs the match session runner (which owns the game loop and
 // the Web Audio backend) so StartMatchSession() works.
 
-import { DetectQuality, type RenderQuality } from '../engine/render/quality';
+import { DetectQuality, QUALITY_PRESETS, type RenderQuality } from '../engine/render/quality';
 import { ThreeRenderer } from '../engine/render/threerenderer';
 import { GetConfiguration } from '../game/globals';
 import { InitControllers } from '../game/hid/controllers';
+import { SetPlayerModelDetail } from '../game/onthepitch/player/humanoid/humanoidbase';
 import { InstallMatchSessionRunner, type MatchRenderer } from './matchsessionrunner';
 
 export interface BootProgress {
@@ -43,6 +44,8 @@ export async function bootRuntime(report?: (progress: BootProgress) => void): Pr
   }
   const r = renderer;
   let quality = ConfiguredQuality();
+  // rounder player models on stronger machines (applies to the players of the next match)
+  SetPlayerModelDetail(QUALITY_PRESETS[quality].playerModelDetail);
   // the settings screen can change the quality at any time: pick it up on the next frame
   const matchRenderer: MatchRenderer = {
     Render: (scene3D, camera) => {
@@ -50,6 +53,7 @@ export async function bootRuntime(report?: (progress: BootProgress) => void): Pr
       if (q !== quality) {
         quality = q;
         r.SetQuality(q);
+        SetPlayerModelDetail(QUALITY_PRESETS[q].playerModelDetail);
       }
       r.Render(scene3D, camera);
     },

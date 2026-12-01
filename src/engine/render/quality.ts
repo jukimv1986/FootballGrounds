@@ -17,12 +17,14 @@ export interface QualitySettings {
   /** whether static geometry (stadium) casts shadows; players, ball and other small objects always do.
    *  Cheap since static casters are merged into one or two shadow draw calls. */
   staticShadows: boolean;
+  /** NEW: player model tessellation (1 = original low-poly mesh, 2 = 4x, 3 = 9x triangles; see SetPlayerModelDetail) */
+  playerModelDetail: number;
 }
 
 export const QUALITY_PRESETS: Readonly<Record<RenderQuality, Readonly<QualitySettings>>> = {
-  low: { maxPixelRatio: 1, antialias: false, shadows: true, shadowMapSize: 1024, shadowRadius: 1, anisotropy: 2, staticShadows: true },
-  medium: { maxPixelRatio: 1.5, antialias: true, shadows: true, shadowMapSize: 2048, shadowRadius: 1.5, anisotropy: 4, staticShadows: true },
-  high: { maxPixelRatio: 2, antialias: true, shadows: true, shadowMapSize: 4096, shadowRadius: 2, anisotropy: 16, staticShadows: true },
+  low: { maxPixelRatio: 1, antialias: false, shadows: true, shadowMapSize: 1024, shadowRadius: 1, anisotropy: 2, staticShadows: true, playerModelDetail: 1 },
+  medium: { maxPixelRatio: 1.5, antialias: true, shadows: true, shadowMapSize: 2048, shadowRadius: 1.5, anisotropy: 4, staticShadows: true, playerModelDetail: 2 },
+  high: { maxPixelRatio: 2, antialias: true, shadows: true, shadowMapSize: 4096, shadowRadius: 2, anisotropy: 16, staticShadows: true, playerModelDetail: 3 },
 };
 
 /** rough guess of a sensible default: phones/tablets and small machines get 'low', the rest 'high' */

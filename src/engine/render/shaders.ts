@@ -8,6 +8,11 @@
 //   postprocess.frag  -> linear fog capped at 25% applied *before* tone mapping, and the optional
 //                        'original' tone curve (slight desaturation + AlternateContrast S-curve + clamp)
 // Light intensities carry the original's "brightness 2.0" factor, so no 1/PI Lambert normalisation here.
+//
+// NEW (FB_PLAYER_SHADING): materials tagged with a shading hint (Material.shading, set for the player
+// models) get their own lighting instead: skin with a softer terminator and warm light bleed (cheap
+// subsurface scattering) and a faint sheen, kits with fabric sheen at grazing angles, glossy boots,
+// two-lobe hair highlights, and all of them a rim light from the sky.
 
 import * as THREE from 'three';
 
@@ -37,6 +42,38 @@ void RE_Direct_BlinnPhong( const in IncidentLight directLight, const in vec3 geo
 	float nDotLD = dot( geometryNormal, directLight.direction );
 	// scattering emulation: keep some nuance on the back of objects
 	float scatter_nDotLD = pow( nDotLD * 0.5 + 0.5, 1.7 );
+
+#ifdef FB_PLAYER
+	// NEW: player materials (skin, kit, boots, hair) - see FB_PLAYER_SHADING in the docs above
+	float lit = saturate( nDotLD );
+	float nDotV = saturate( dot( geometryNormal, geometryViewDir ) );
+	vec3 halfDir = normalize( directLight.direction + geometryViewDir );
+	float nDotH = saturate( dot( geometryNormal, halfDir ) );
+	float fresnel = pow( 1.0 - nDotV, 5.0 );
+	#if defined( FB_SHADING_SKIN )
+		// softer terminator; light bleeding through the skin as a warm tint (cheap subsurface scattering)
+		float wrapped = lit * 0.58 + scatter_nDotLD * 0.42;
+		float bleed = saturate( scatter_nDotLD - lit ) * ( 1.0 - lit );
+		reflectedLight.directDiffuse += ( wrapped * material.diffuseColor + bleed * material.diffuseColor * vec3( 0.35, 0.08, 0.03 ) ) * directLight.color;
+		reflectedLight.directSpecular += pow( nDotH, 36.0 ) * ( 0.025 + 0.15 * fresnel ) * lit * directLight.color;
+	#elif defined( FB_SHADING_CLOTH )
+		// fabric: soft diffuse plus sheen, fibres catching the light at grazing angles
+		float wrapped = lit * 0.55 + scatter_nDotLD * 0.45;
+		reflectedLight.directDiffuse += wrapped * material.diffuseColor * directLight.color;
+		float sheen = pow( 1.0 - nDotV, 3.0 ) * scatter_nDotLD * 0.3;
+		reflectedLight.directSpecular += sheen * mix( material.diffuseColor, vec3( 1.0 ), 0.5 ) * directLight.color;
+	#elif defined( FB_SHADING_LEATHER )
+		float wrapped = lit * 0.65 + scatter_nDotLD * 0.35;
+		reflectedLight.directDiffuse += wrapped * material.diffuseColor * directLight.color;
+		reflectedLight.directSpecular += pow( nDotH, 64.0 ) * ( 0.35 + 0.6 * fresnel ) * lit * directLight.color;
+	#elif defined( FB_SHADING_HAIR )
+		float wrapped = lit * 0.6 + scatter_nDotLD * 0.4;
+		reflectedLight.directDiffuse += wrapped * material.diffuseColor * directLight.color;
+		// broad tinted lobe plus a narrow white one, like the two highlights of real hair
+		float spec = pow( nDotH, 16.0 ) * 0.12 + pow( nDotH, 90.0 ) * 0.12;
+		reflectedLight.directSpecular += spec * lit * mix( material.diffuseColor, vec3( 1.0 ), 0.6 ) * directLight.color;
+	#endif
+#else
 	float resulting_nDotLD = max( nDotLD, 0.0 ) * 0.6 + scatter_nDotLD * 0.4;
 
 	reflectedLight.directDiffuse += resulting_nDotLD * directLight.color * material.diffuseColor;
@@ -44,6 +81,7 @@ void RE_Direct_BlinnPhong( const in IncidentLight directLight, const in vec3 geo
 	vec3 refl = reflect( - geometryViewDir, geometryNormal );
 	float spec = pow( max( 0.0, dot( refl, directLight.direction ) ), material.specularShininess );
 	reflectedLight.directSpecular += spec * material.specularStrength * material.specularColor * directLight.color;
+#endif
 
 }
 
@@ -52,6 +90,12 @@ void RE_IndirectDiffuse_BlinnPhong( const in vec3 irradiance, const in vec3 geom
 	vec3 base = material.diffuseColor;
 	vec3 baseDesaturated = vec3( ( base.r + base.g + base.b ) / 3.0 );
 	reflectedLight.indirectDiffuse += irradiance * ( baseDesaturated * 0.7 + base * 0.3 ) * ( 1.0 + fbIllumination );
+
+#ifdef FB_PLAYER
+	// NEW: broadcast-style rim light, separates the players from the pitch
+	float rim = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 3.0 );
+	reflectedLight.indirectDiffuse += irradiance * rim * FB_RIM_STRENGTH * mix( base, vec3( 1.0 ), 0.25 );
+#endif
 
 }
 

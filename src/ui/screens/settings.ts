@@ -76,7 +76,7 @@ function group(title: string, ...children: (Node | null)[]): HTMLElement {
 function graphicsTab(): HTMLElement {
   const quality = segmentedRow<string>({
     label: 'Graphics quality',
-    description: 'Shadows, anti-aliasing and render resolution. Lower it on phones and older laptops.',
+    description: 'Shadows, anti-aliasing, render resolution and player model detail. Lower it on phones and older laptops.',
     options: [
       { value: 'low', label: 'Low' },
       { value: 'medium', label: 'Medium' },

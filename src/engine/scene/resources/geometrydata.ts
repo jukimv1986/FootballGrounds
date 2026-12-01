@@ -11,6 +11,9 @@ export function GetTriangleMeshElementCount(): number {
   return __triangleMeshElementCount;
 }
 
+/** NEW: lighting model hint for the renderer (player skin, kits, boots, hair); undefined = the original lighting */
+export type MaterialShading = 'skin' | 'cloth' | 'leather' | 'hair';
+
 export interface Material {
   diffuseTexture: Resource<Surface> | null;
   normalTexture: Resource<Surface> | null;
@@ -19,6 +22,7 @@ export interface Material {
   shininess: number;
   specular_amount: number;
   self_illumination: Vector3;
+  shading?: MaterialShading;
 }
 
 export function CreateMaterial(): Material {

@@ -7,6 +7,7 @@
 import { Quaternion, Vector3 } from '../../../../engine/base/math/vector3';
 import { ModulateIntoRange, NormalizedClamp, clamp, curve, pi, random, signSide, type radian } from '../../../../engine/base/math/mathutils';
 import { assert } from '../../../../engine/base/assert';
+import { FindHiddenPositions, IndexTriangleList, SubdividePNTriangles, type PNTriangleResult } from '../../../../engine/base/geometry/pntriangles';
 import { Log, e_FatalError } from '../../../../engine/base/log';
 import { GetVectorFromString, atof, atoi, int_to_str, real_to_str } from '../../../../engine/base/utils';
 import { ResourceManagerPool } from '../../../../engine/managers/resourcemanagerpool';
@@ -319,9 +320,85 @@ interface FullbodySubgeomData {
   skinBoneWeight: Float32Array;
 }
 
-const fullbodyModelCache = new WeakMap<GeometryData, WeakMap<Map<string, Vector3>, FullbodySubgeomData[]>>();
+const fullbodyModelCache = new WeakMap<GeometryData, WeakMap<Map<string, Vector3>, Map<number, FullbodySubgeomData[]>>>();
 
-function BuildFullbodySubgeomData(mesh: MaterializedTriangleMesh, colorCoords: Map<string, Vector3>): FullbodySubgeomData {
+// ----- player model detail
+// The fullbody mesh is a ~750 triangle low-poly model. At load it can be tessellated into curved PN
+// triangles (level n: n² triangles per triangle) for rounder silhouettes; the bone weights of the new
+// vertices are blended from the triangle corners. Set from the graphics quality (see app/boot.ts).
+
+let playerModelDetail = 1;
+
+/** 1 = the original mesh, 2 = 4x, 3 = 9x triangles; applies to players created afterwards */
+export function SetPlayerModelDetail(level: number): void {
+  playerModelDetail = Math.max(1, Math.min(3, Math.floor(level)));
+}
+
+export function GetPlayerModelDetail(): number {
+  return playerModelDetail;
+}
+
+/** most bones a tessellated vertex keeps (the original vertices have up to 3) */
+const MAX_BLENDED_BONES = 4;
+
+function BlendBoneWeights(source: WeightedVertex[], sub: PNTriangleResult): WeightedVertex[] {
+  const out: WeightedVertex[] = new Array(sub.vertexCount);
+  const sums = new Map<number, number>();
+  for (let v = 0; v < sub.vertexCount; v++) {
+    sums.clear();
+    for (let k = 0; k < 3; k++) {
+      const src = sub.sources[v * 3 + k];
+      const w = sub.weights[v * 3 + k];
+      if (src < 0 || w <= 0) continue;
+      for (const bone of source[src].bones) sums.set(bone.jointID, (sums.get(bone.jointID) ?? 0) + bone.weight * w);
+    }
+    const bones = [...sums].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, MAX_BLENDED_BONES);
+    const total = bones.reduce((t, b) => t + b[1], 0) || 1;
+    const weighted = new WeightedVertex();
+    weighted.vertexID = v;
+    for (const [jointID, weight] of bones) {
+      const bone = new WeightedBone();
+      bone.jointID = jointID;
+      bone.weight = weight / total;
+      weighted.bones.push(bone);
+    }
+    out[v] = weighted;
+  }
+  return out;
+}
+
+/** skin modelled on under the kit (thighs under the shorts...) lies this close behind it */
+const HIDDEN_LAYER_DEPTH = 0.05;
+
+/** positions of the fullbody model covered by another layer (kept flat when tessellating) */
+export function FullbodyHiddenPositions(source: GeometryData): Set<string> {
+  const elementCount = GetTriangleMeshElementCount();
+  return FindHiddenPositions(
+    source.GetTriangleMeshesRef().map((m) => ({ vertices: m.vertices, vertexCount: Math.trunc(m.verticesDataSize / elementCount / 3) })),
+    HIDDEN_LAYER_DEPTH,
+  );
+}
+
+const subdividedStaticGeometry = new WeakSet<GeometryData>();
+
+/** tessellates a rigid model (hairstyles) once into curved PN triangles, in place */
+function SubdivideStaticGeometry(data: GeometryData, level: number): void {
+  if (level <= 1 || subdividedStaticGeometry.has(data)) return;
+  subdividedStaticGeometry.add(data);
+  const elementCount = GetTriangleMeshElementCount();
+  for (const mesh of data.GetTriangleMeshesRef()) {
+    const count = Math.trunc(mesh.verticesDataSize / elementCount / 3);
+    if (count === 0) continue;
+    const indexed = mesh.indices.length > 0 ? { vertices: mesh.vertices, vertexCount: count, indices: mesh.indices } : IndexTriangleList(mesh.vertices, count);
+    const sub = SubdividePNTriangles(indexed.vertices, indexed.vertexCount, indexed.indices, level);
+    mesh.vertices = sub.vertices;
+    mesh.verticesDataSize = sub.vertices.length;
+    mesh.indices = Array.from(sub.indices);
+  }
+  data.version++;
+}
+
+export function BuildFullbodySubgeomData(mesh: MaterializedTriangleMesh, colorCoords: Map<string, Vector3>, level = 1, hiddenPositions?: Set<string>): FullbodySubgeomData {
   const elementCount = GetTriangleMeshElementCount();
   const meshData = mesh.vertices;
   const elementOffset = Math.trunc(mesh.verticesDataSize / elementCount); // was: fullbodyMeshSize
@@ -329,7 +406,7 @@ function BuildFullbodySubgeomData(mesh: MaterializedTriangleMesh, colorCoords: M
 
   // generate list of unique vertices and an array linking vertexIDs with uniqueVertexIDs
   // PORT: map lookup on (position, texcoord) instead of the linear search; yields the same first-occurrence indices
-  const uniqueIndices = new Int32Array(Math.trunc(elementOffset / 3));
+  let uniqueIndices = new Int32Array(Math.trunc(elementOffset / 3));
   const uniqueSources: number[] = []; // source offset (v) of the first occurrence of each unique vertex
   const lookup = new Map<string, number>();
   for (let v = 0; v < elementOffset; v += 3) {
@@ -347,7 +424,7 @@ function BuildFullbodySubgeomData(mesh: MaterializedTriangleMesh, colorCoords: M
   }
 
   const uniqueSize = uniqueSources.length * 3 * elementCount;
-  const uniqueMesh = new Float32Array(uniqueSize);
+  let uniqueMesh = new Float32Array(uniqueSize);
   const uniqueElementOffset = uniqueSize / elementCount;
 
   for (let u = 0; u < uniqueSources.length; u++) {
@@ -359,7 +436,7 @@ function BuildFullbodySubgeomData(mesh: MaterializedTriangleMesh, colorCoords: M
     }
   }
 
-  const weightedVertices: WeightedVertex[] = [];
+  let weightedVertices: WeightedVertex[] = [];
   let boneCount = 0;
   for (let v = 0; v < uniqueElementOffset; v += 3) {
     const weightedVertex = new WeightedVertex();
@@ -403,6 +480,15 @@ function BuildFullbodySubgeomData(mesh: MaterializedTriangleMesh, colorCoords: M
     weightedVertices.push(weightedVertex);
   }
 
+  // NEW: rounder body: tessellate into curved PN triangles (in the bind pose) and blend the bone weights
+  if (level > 1) {
+    const sub = SubdividePNTriangles(uniqueMesh, uniqueSources.length, uniqueIndices, level, hiddenPositions ? (key) => hiddenPositions.has(key) : undefined);
+    weightedVertices = BlendBoneWeights(weightedVertices, sub);
+    uniqueMesh = sub.vertices;
+    uniqueIndices = sub.indices;
+    boneCount = weightedVertices.reduce((t, w) => t + w.bones.length, 0);
+  }
+
   const skinVertexIDs = new Int32Array(weightedVertices.length);
   const skinBoneStart = new Int32Array(weightedVertices.length + 1);
   const skinBoneJoint = new Int32Array(boneCount);
@@ -422,16 +508,23 @@ function BuildFullbodySubgeomData(mesh: MaterializedTriangleMesh, colorCoords: M
   return { uniqueMesh, uniqueIndices, weightedVertices, skinVertexIDs, skinBoneStart, skinBoneJoint, skinBoneWeight };
 }
 
-function GetFullbodyModelData(sourceGeometryData: GeometryData, colorCoords: Map<string, Vector3>): FullbodySubgeomData[] {
+function GetFullbodyModelData(sourceGeometryData: GeometryData, colorCoords: Map<string, Vector3>, level: number): FullbodySubgeomData[] {
   let perColorCoords = fullbodyModelCache.get(sourceGeometryData);
   if (!perColorCoords) {
     perColorCoords = new WeakMap();
     fullbodyModelCache.set(sourceGeometryData, perColorCoords);
   }
-  let data = perColorCoords.get(colorCoords);
+  let perLevel = perColorCoords.get(colorCoords);
+  if (!perLevel) {
+    perLevel = new Map();
+    perColorCoords.set(colorCoords, perLevel);
+  }
+  let data = perLevel.get(level);
   if (!data) {
-    data = sourceGeometryData.GetTriangleMeshesRef().map((mesh) => BuildFullbodySubgeomData(mesh, colorCoords));
-    perColorCoords.set(colorCoords, data);
+    const meshes = sourceGeometryData.GetTriangleMeshesRef();
+    const hidden = level > 1 ? FullbodyHiddenPositions(sourceGeometryData) : undefined;
+    data = meshes.map((mesh) => BuildFullbodySubgeomData(mesh, colorCoords, level, hidden));
+    perLevel.set(level, data);
   }
   return data;
 }
@@ -532,6 +625,9 @@ export class HumanoidBase {
           tmesh[i].material.diffuseTexture = skin;
           tmesh[i].material.specular_amount = 0.002;
           tmesh[i].material.shininess = 0.2;
+          tmesh[i].material.shading = 'skin';
+        } else if (/^shoe/.test(diffuseTexture.GetIdentString())) {
+          tmesh[i].material.shading = 'leather';
         }
       }
     }
@@ -556,6 +652,8 @@ export class HumanoidBase {
     // (the hairstyle geometry data is shared by all players with that hairstyle; like the C++ renderer, each Geometry
     // object keeps the materials as they were at its own OnUpdateGeometryData(), see Geometry.materialsSnapshot)
     const geometry = ResourceManagerPool.GetInstance().FetchGeometryData('media/objects/players/hairstyles/' + player.GetPlayerData().GetHairStyle() + '.ase', true, true);
+    // NEW: the head got rounder with the body (PN triangles), so the hair must too
+    SubdivideStaticGeometry(geometry.GetResource(), playerModelDetail);
     this.hairStyle = new Geometry('hairstyle');
 
     this.hairStyle.SetLocalMode(e_LocalMode_Absolute);
@@ -575,6 +673,7 @@ export class HumanoidBase {
         hairtmesh[i].material.diffuseTexture = hairTexture;
         hairtmesh[i].material.specular_amount = 0.01;
         hairtmesh[i].material.shininess = 0.05;
+        hairtmesh[i].material.shading = 'hair';
       }
     }
     this.hairStyle.OnUpdateGeometryData();
@@ -640,7 +739,7 @@ export class HumanoidBase {
 
     this.fullbodySubgeomCount = materializedTriangleMeshes.length;
 
-    const sourceData = GetFullbodyModelData(this._fullbodySourceGeometryData ?? fullbodyGeometry.GetGeometryData().GetResource(), colorCoords);
+    const sourceData = GetFullbodyModelData(this._fullbodySourceGeometryData ?? fullbodyGeometry.GetGeometryData().GetResource(), colorCoords, playerModelDetail);
     assert(sourceData.length === this.fullbodySubgeomCount, 'HumanoidBase::PrepareFullbodyModel: subgeom count mismatch');
 
     for (let subgeom = 0; subgeom < this.fullbodySubgeomCount; subgeom++) {
@@ -1316,6 +1415,7 @@ export class HumanoidBase {
             tmesh[i].material.diffuseTexture = newKit;
             tmesh[i].material.specular_amount = 0.01;
             tmesh[i].material.shininess = 0.01;
+            tmesh[i].material.shading = 'cloth';
           }
         } else if (Verbose()) console.debug('no texture!');
       }

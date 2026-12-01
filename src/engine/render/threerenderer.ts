@@ -26,6 +26,7 @@ import { DetectQuality, QUALITY_PRESETS, type QualitySettings, type RenderQualit
 import { GeometryBuffers } from './rendergeometry';
 import { MaterialLibrary, type MaterialEntry } from './rendermaterials';
 import { ShadowCasters, type StaticCaster } from './shadowcasters';
+import { ContactShadows } from './contactshadows';
 import { InstallCustomToneMapping, SKY_FRAGMENT, SKY_VERTEX } from './shaders';
 
 export type { RenderQuality } from './quality';
@@ -79,6 +80,8 @@ const SHADOW_RECEIVER_HEIGHT = 2.6;
 // casters up to this far towards the sun from the receivers (stands, roofs) are rendered into the map
 const SHADOW_CASTER_RANGE = 140;
 const SHADOW_LIGHT_DISTANCE = 400;
+// radius (m) of the soft contact shadow under each player
+const PLAYER_CONTACT_SHADOW_RADIUS = 0.55;
 // unchanged static geometry is merged into the shadow batch after this many frames
 const STATIC_CASTER_FRAMES = 30;
 
@@ -147,6 +150,7 @@ export class ThreeRenderer {
   };
   private readonly library: MaterialLibrary;
   private readonly shadowCasters = new ShadowCasters();
+  private readonly contactShadows = new ContactShadows();
   private readonly emptyGeometry = new THREE.BufferGeometry();
   private shadowPassCallsStart = -1;
   private mainPassCallsStart = -1;
@@ -247,6 +251,7 @@ export class ThreeRenderer {
     };
     this.scene.add(this.sky);
     this.scene.add(this.shadowCasters.root);
+    this.scene.add(this.contactShadows.mesh);
 
     this.Resize();
     if (typeof window !== 'undefined') window.addEventListener('resize', this.onWindowResize);
@@ -351,7 +356,9 @@ export class ThreeRenderer {
     // sync the scene graph
     this.library.Update();
     this.shadowLight = null;
+    this.contactShadows.Begin();
     this.Walk(root);
+    this.contactShadows.End();
     this.RemoveUnseen();
     this.shadowCasters.Update();
     const synced = performance.now();
@@ -406,6 +413,7 @@ export class ThreeRenderer {
     (this.sky.material as THREE.Material).dispose();
     this.emptyGeometry.dispose();
     this.shadowCasters.Dispose();
+    this.contactShadows.Dispose();
     this.renderer.dispose();
   }
 
@@ -547,6 +555,16 @@ export class ThreeRenderer {
     }
 
     const visible = geom.IsEnabled() && buffers.vertexCount > 0;
+    if (visible && geom.GetName() === 'fullbody') {
+      // a player (or official): ground him with a contact shadow. The skinned body vertices are in world
+      // space (the node stays at the origin), so use the centre of the body's bounds (kept up to date by
+      // every dynamic upload)
+      const sphere = buffers.geometry.boundingSphere;
+      if (sphere) {
+        this.tmpVec2.copy(sphere.center).applyMatrix4(mesh.matrixWorld);
+        this.contactShadows.Add(this.tmpVec2.x, this.tmpVec2.y, PLAYER_CONTACT_SHADOW_RADIUS);
+      }
+    }
     if (visible !== entry.wasVisible) changed = true;
     entry.wasVisible = visible;
     mesh.visible = visible;

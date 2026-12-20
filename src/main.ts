@@ -4,7 +4,7 @@
 
 import { FileSystem } from './engine/managers/filesystem';
 import { Database } from './game/data/database';
-import { SetConfiguration, SetDB, SetMenuTask } from './game/globals';
+import { GetConfiguration, SetConfiguration, SetDB, SetMenuTask } from './game/globals';
 import { MenuTask } from './game/menu/menutask';
 import { GetRenderer, bootRuntime } from './app/boot';
 import { StartMatchSession } from './app/matchsession';
@@ -15,6 +15,8 @@ import { dataUrl } from './ui/dom';
 import { installGlobalErrorHandler, showErrorPanel } from './ui/errorpanel';
 import { initNav } from './ui/nav';
 import { showTitleScreen } from './ui/screens/title';
+import { handleDeepLink } from './ui/deeplinks';
+import { track } from './ui/analytics';
 
 export { SaveConfiguration, LoadConfiguration } from './ui/config';
 
@@ -71,6 +73,8 @@ async function boot(): Promise<void> {
   initNav();
   showTitleScreen();
   hideSplash();
+  track('boot', { quality: GetConfiguration().Get('graphics_quality', 'auto') || 'auto' });
+  void handleDeepLink();
 }
 
 /** `?automation` exposes a small API for end-to-end tests (Playwright) */

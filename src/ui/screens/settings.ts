@@ -23,6 +23,20 @@ import { GetConfiguration, GetControllers } from '../../game/globals';
 import { controllerButtonNames, defaultFunctionMapping } from '../../game/hid/gamepad';
 import { e_ButtonFunction } from '../../game/hid/ihidevice';
 import { KeyCodeLabel, KeyboardConfigKey, buttonFunctionNames, defaultKeyIDs } from '../../game/hid/keyboard';
+import {
+  CONFIG_COMMENTARY_CAPTIONS,
+  CONFIG_COMMENTARY_SPEECH,
+  CONFIG_COMMENTARY_VOLUME,
+  CONFIG_CROWD_REACTIONS,
+  CommentaryCaptionsEnabled,
+  CommentaryVolume,
+  CrowdReactionsEnabled,
+  DEFAULT_COMMENTARY_VOLUME,
+  GameVolume,
+  SpeechAvailable,
+  SpokenCommentaryEnabled,
+} from '../../app/atmosphere/settings';
+import { track } from '../analytics';
 import { GetConfigUnit, SaveConfiguration } from '../config';
 import { h } from '../dom';
 import { icon } from '../icons';
@@ -88,7 +102,7 @@ function graphicsTab(): HTMLElement {
       scheduleSave();
     },
   });
-  return h('div', { class: 'settings-tab' }, group('Display', quality.el), h('p', { class: 'muted small' }, 'Quality changes apply from the next match.'));
+  return h('div', { class: 'settings-tab' }, group('Display', quality.el), h('p', { class: 'muted small' }, 'On Low and Medium the resolution adapts automatically to keep matches smooth. Other quality changes apply from the next match.'));
 }
 
 function audioTab(): HTMLElement {
@@ -99,7 +113,72 @@ function audioTab(): HTMLElement {
     defaultValue: 0.5,
     onInput: (v) => setReal('audio_volume', v),
   });
-  return h('div', { class: 'settings-tab' }, group('Sound', volume.el));
+
+  // match atmosphere (src/app/addons/atmosphere.ts, commentary.ts)
+  const report = (setting: string) =>
+    track('commentary_settings', { setting, crowd: CrowdReactionsEnabled(), captions: CommentaryCaptionsEnabled(), speech: SpokenCommentaryEnabled() });
+  const onOff = (label: string, description: string, key: string, value: boolean, onChange: (on: boolean) => void) =>
+    segmentedRow<'on' | 'off'>({
+      label,
+      description,
+      options: [
+        { value: 'on', label: 'On' },
+        { value: 'off', label: 'Off' },
+      ],
+      value: value ? 'on' : 'off',
+      onChange: (v) => {
+        GetConfiguration().SetBool(key, v === 'on');
+        scheduleSave();
+        onChange(v === 'on');
+      },
+    });
+  const crowd = onOff('Crowd reactions', 'Roars, oohs, groans, applause, chants and whistles that follow the action.', CONFIG_CROWD_REACTIONS, CrowdReactionsEnabled(), () => report('crowd'));
+  const captions = onOff('Commentary captions', 'Live commentary lines under the scoreboard.', CONFIG_COMMENTARY_CAPTIONS, CommentaryCaptionsEnabled(), () => report('captions'));
+  const speechVolume = sliderRow({
+    label: 'Commentary voice volume',
+    value: CommentaryVolume(),
+    defaultValue: DEFAULT_COMMENTARY_VOLUME,
+    onInput: (v) => setReal(CONFIG_COMMENTARY_VOLUME, v),
+  });
+  const speech = onOff(
+    'Spoken commentary (beta)',
+    SpeechAvailable() ? "Reads the big moments aloud with your device's speech voice. It can sound robotic." : 'Not available in this browser.',
+    CONFIG_COMMENTARY_SPEECH,
+    SpokenCommentaryEnabled(),
+    (on) => {
+      speechVolume.el.style.display = on ? '' : 'none';
+      report('speech');
+      if (on) PreviewVoice();
+    },
+  );
+  // (the menus' .setting-row display wins over the hidden attribute)
+  speechVolume.el.style.display = SpokenCommentaryEnabled() ? '' : 'none';
+  return h(
+    'div',
+    { class: 'settings-tab' },
+    group('Sound', volume.el),
+    group('Match atmosphere', crowd.el, captions.el, speech.el, speechVolume.el),
+    h('p', { class: 'muted small' }, 'Atmosphere changes apply from the next match.'),
+  );
+}
+
+/** a sample line when spoken commentary is switched on */
+function PreviewVoice(): void {
+  if (!SpeechAvailable()) return;
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const line = new SpeechSynthesisUtterance("And we're under way!");
+    const voices = synth.getVoices();
+    const voice = voices.find((v) => v.lang === 'en-GB') ?? voices.find((v) => v.lang.startsWith('en'));
+    if (voice) line.voice = voice;
+    line.lang = voice?.lang ?? 'en-GB';
+    line.rate = 1.06;
+    line.volume = Math.min(1, CommentaryVolume() * Math.min(1, 2 * GameVolume()));
+    synth.speak(line);
+  } catch {
+    // speech unavailable
+  }
 }
 
 function cameraTab(): HTMLElement {

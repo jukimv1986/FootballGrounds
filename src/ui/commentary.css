@@ -1,0 +1,150 @@
+/* Commentary captions (src/app/atmosphere/captionview.ts): one broadcast-style line hanging under
+   the scoreboard on the left, inside #match-overlay. Clear of the scoreboard (top, full width),
+   the pause button (top right), the toasts (top centre, 14%), the tutorial card and the radar
+   (bottom centre) and the touch controls (bottom corners). Never takes pointer events; hidden
+   while the pause menu or the full-time panel is up. Tokens from theme.css. */
+
+.mc-caption {
+  --mc-sb-h: clamp(30px, 4.6vh, 44px);
+  position: absolute;
+  /* the scoreboard: left 2%, top max(2%, safe area), var(--sb-h) high (src/ui/ingame.css) */
+  left: max(2vw, env(safe-area-inset-left, 0px));
+  top: calc(max(2vh, env(safe-area-inset-top, 0px)) + var(--mc-sb-h) + 8px);
+  max-width: min(540px, 44vw);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: top 0.3s var(--ease-out, ease-out);
+}
+
+.match-overlay.has-panel .mc-caption {
+  visibility: hidden;
+}
+
+/* the engine's own one-line messages ("GOAL for ...! ... scores!", "offside!", "foul! yellow card")
+   say what the commentary says, and overflow narrow screens: hidden while captions are on */
+body.has-commentary #hud .gui2-view[data-name='game_messages'] {
+  display: none !important;
+}
+
+.mc-line {
+  --mc-accent: rgba(238, 244, 239, 0.7);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 7px 14px 7px 12px;
+  border-radius: 0 6px 6px 0;
+  background: linear-gradient(90deg, rgba(6, 10, 8, 0.93), rgba(14, 24, 19, 0.88));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #f1f6f2;
+  font-family: var(--font, sans-serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: 0.005em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  animation: mc-in 0.26s var(--ease-out, ease-out) both;
+}
+
+/* the accent bar on the left, like the scoreboard's team colours */
+.mc-line::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--mc-accent);
+}
+
+.mc-line.is-out {
+  animation: mc-out 0.3s ease-in both;
+}
+
+.mc-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mc-tag {
+  flex: none;
+  padding: 2px 7px 1px;
+  border-radius: 4px;
+  background: var(--mc-accent);
+  color: var(--accent-ink, #062414);
+  font-family: var(--font-display, sans-serif);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-shadow: none;
+}
+
+.mc-card {
+  flex: none;
+  width: 11px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--mc-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  transform: rotate(8deg);
+}
+
+.mc-line--goal {
+  --mc-accent: var(--accent, #3ddc84);
+  font-weight: 800;
+  background: linear-gradient(90deg, rgba(8, 40, 22, 0.95), rgba(12, 30, 20, 0.9));
+  animation: mc-in 0.26s var(--ease-out, ease-out) both, mc-goal 1.2s ease-in-out 0.26s 2;
+}
+.mc-line--goal.is-out {
+  animation: mc-out 0.3s ease-in both;
+}
+.mc-line--chance { --mc-accent: var(--warn, #ffb14e); }
+.mc-line--yellow { --mc-accent: #ffd23f; }
+.mc-line--red { --mc-accent: var(--danger, #ff5d5d); }
+.mc-line--summary { --mc-accent: #f1f6f2; font-weight: 700; }
+.mc-line--summary .mc-tag { color: #0b1410; }
+
+@keyframes mc-in {
+  from { opacity: 0; transform: translateX(-14px); clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+}
+@keyframes mc-out {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes mc-goal {
+  50% { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), 0 0 18px rgba(61, 220, 132, 0.55); }
+}
+
+/* phones (portrait): the scoreboard is 30 px high; keep clear of the pause button (top right) */
+@media (max-width: 640px) {
+  .mc-caption {
+    --mc-sb-h: 30px;
+    top: calc(max(2vh, env(safe-area-inset-top, 0px)) + var(--mc-sb-h) + 6px);
+    max-width: calc(100vw - max(2vw, env(safe-area-inset-left, 0px)) - 68px - env(safe-area-inset-right, 0px));
+  }
+  .mc-line { font-size: 14px; padding: 6px 11px 6px 10px; gap: 6px; }
+  .mc-tag { font-size: 11px; }
+}
+
+/* the touch controls' "turn your phone" hint (portrait, first matches, a few seconds) sits under
+   the scoreboard too: the caption makes room below it */
+@media (orientation: portrait) {
+  body:has(.touch-rotate-hint.is-shown) .mc-caption {
+    top: calc(env(safe-area-inset-top, 0px) + 132px);
+  }
+}
+
+/* short screens (phones in landscape): compact, and a little wider */
+@media (max-height: 500px) {
+  .mc-caption { --mc-sb-h: 30px; top: calc(max(2vh, env(safe-area-inset-top, 0px)) + var(--mc-sb-h) + 5px); max-width: min(460px, 52vw); }
+  .mc-line { font-size: 14px; padding: 5px 11px 5px 10px; }
+  .mc-tag { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-line, .mc-line--goal, .mc-line.is-out { animation: none; }
+  .mc-line.is-out { opacity: 0; }
+}

@@ -295,7 +295,10 @@ export function loanCheck(state: CareerState, rng: Rng): void {
   const val = clubValuation(state, f.clubId);
   const apps = f.season.league.apps + f.season.cup.apps;
   const benchWarmer = val.diff < -6 && (state.day - Math.round(Date.UTC(state.season, 6, 1) / 86400000) > 20 ? apps < 3 : true);
-  if (!benchWarmer) return;
+  // he asked for a loan himself (loan_talk event)
+  const asked = state.day - (state.events.flags.wantsLoan ?? -9999) < 60;
+  if (!benchWarmer && !asked) return;
+  if (asked) delete state.events.flags.wantsLoan;
   state.events.flags[key] = state.day;
   const cur = club(state, f.clubId)!;
   const ovr = userOvr(f);

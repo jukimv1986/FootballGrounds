@@ -556,9 +556,18 @@ export interface EventInstance {
 export interface EventState {
   pending: EventInstance | null;
   queue: EventInstance[];
+  /** event id -> day it last fired */
   log: Record<string, number>;
+  /** event id -> times seen in the career */
   counts: Record<string, number>;
   flags: Record<string, number>;
+  /** theme (event tag) -> day it last fired (anti-repetition; missing in old saves) */
+  tagLog?: Record<string, number>;
+  /** event id -> times seen in `seasonOf` (missing in old saves) */
+  seasonCounts?: Record<string, number>;
+  seasonOf?: number;
+  /** narrative memory: what the player did, for later events to refer back to (missing in old saves) */
+  memory?: Record<string, string | number>;
 }
 
 // ----- matches

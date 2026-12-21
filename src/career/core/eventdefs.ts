@@ -1,136 +1,32 @@
 // Narrative event catalogue. Each event is a small story beat with real trade-offs that touch
 // the interlocking systems (energy, morale, professionalism, relationships, reputation, money,
-// offers). Follow-ups continue the story days later. Weights are chances per check; with the
-// cooldowns the player sees two or three events a week.
+// offers). Follow-ups continue the story days later. Weights are chances per check; the engine
+// (events.ts) fades beats the player has seen recently or often, so a season brings thirty-odd
+// events and a long career keeps finding new ones. More story beats live in eventstories.ts;
+// shared helpers in eventkit.ts.
 
 import { COURSES, TRANSPORT } from './data/lifestyle';
 import { nationName } from './data/geography';
 import { ageAt, weekday } from './dates';
-import type { EventCtx, EventDef } from './events';
+import { queueEvent, type EventCtx, type EventDef } from './events';
+import { avg, cityName, clubName, coachAffinity, coachName, fx, hasClub, isSeason, mate, matchTomorrow, opponentName, recentRatings, variant, vary } from './eventkit';
+import { STORY_EVENTS } from './eventstories';
 import { fullName, hasTrait, userAge, userOvr } from './footballer';
 import { applyRehabChoice, specialistCost, startUserInjury } from './health';
 import { club, city } from './index';
-import { addChild, addPerson, agent, breakUp, bumpAffinity, buyTransport, enrollCourse, invest, isFamily, partner, peopleOf, startDating } from './life';
+import { addChild, addPerson, agent, breakUp, bumpAffinity, buyTransport, enrollCourse, invest, partner, peopleOf, startDating } from './life';
 import { NAME_POOLS, randomName } from './data/names';
-import { addMessage, addMoney, addNotice, addPost, formatMoney } from './messages';
-import { Rng, clamp } from './rng';
+import { addNotice, addPost, formatMoney } from './messages';
+import { clamp } from './rng';
 import { hireAgent, agentOptions, requestTransfer, clubValuation, checkImprovedContract, inTransferWindow } from './contracts';
-import type { CareerState, Person } from './types';
 import { nextUserFixture } from './results';
-import { teamName } from './competitions';
 
-// ----- helpers
-
-interface Fx {
-  morale?: number;
-  energy?: number;
-  prof?: number;
-  social?: number;
-  family?: number;
-  romance?: number;
-  home?: number;
-  football?: number;
-  money?: number;
-  moneyLabel?: string;
-  repLocal?: number;
-  repNat?: number;
-  followers?: number;
-  coach?: number;
-  teammates?: number;
-  fitness?: number;
-  form?: number;
-  partner?: number;
-  sleep?: number;
-}
-
-function fx(s: CareerState, e: Fx): void {
-  const f = s.user;
-  const h = s.life.happiness;
-  if (e.morale) f.morale = clamp(f.morale + e.morale, 0, 100);
-  if (e.energy) f.energy = clamp(f.energy + e.energy, 0, 100);
-  if (e.prof) f.professionalism = clamp(f.professionalism + e.prof, 0, 100);
-  if (e.social) h.social = clamp(h.social + e.social, 0, 100);
-  if (e.family) {
-    h.family = clamp(h.family + e.family, 0, 100);
-    for (const p of s.life.people) if (!p.gone && isFamily(p)) p.affinity = clamp(p.affinity + e.family * 0.8, 0, 100);
-  }
-  if (e.romance) h.romance = clamp(h.romance + e.romance, 0, 100);
-  if (e.home) h.home = clamp(h.home + e.home, 0, 100);
-  if (e.football) h.football = clamp(h.football + e.football, 0, 100);
-  if (e.money) addMoney(s, e.money, e.moneyLabel ?? 'Expense');
-  if (e.repLocal) f.rep.local = clamp(f.rep.local + e.repLocal, 0, 100);
-  if (e.repNat) f.rep.national = clamp(f.rep.national + e.repNat, 0, 100);
-  if (e.followers) f.followers = Math.max(0, Math.round(f.followers + (Math.abs(e.followers) < 1 ? f.followers * e.followers : e.followers)));
-  if (e.coach) {
-    const c = s.life.people.find((p) => p.role === 'coach' && !p.gone);
-    if (c) c.affinity = clamp(c.affinity + e.coach, 0, 100);
-  }
-  if (e.teammates) for (const p of peopleOf(s, 'teammate')) p.affinity = clamp(p.affinity + e.teammates, 0, 100);
-  if (e.fitness) f.fitness = clamp(f.fitness + e.fitness, 0, 100);
-  if (e.form) f.form = clamp(f.form + e.form, 0, 100);
-  if (e.partner) {
-    const p = partner(s);
-    if (p) p.affinity = clamp(p.affinity + e.partner, 0, 100);
-  }
-  if (e.sleep) s.life.sleepMult *= e.sleep;
-}
-
-function mate(s: CareerState, rng: Rng): Person | null {
-  const list = peopleOf(s, 'teammate');
-  return list.length ? rng.pick(list) : null;
-}
-
-function coachName(s: CareerState): string {
-  const c = s.life.people.find((p) => p.role === 'coach' && !p.gone);
-  return c ? `${c.first} ${c.last}` : 'the coach';
-}
-
-function clubName(s: CareerState): string {
-  return club(s, s.user.clubId)?.name ?? 'your club';
-}
-
-function cityName(s: CareerState): string {
-  return city(s, s.life.cityId).name;
-}
-
-function hasClub(s: CareerState): boolean {
-  return s.user.clubId >= 0;
-}
-
-function isSeason(s: CareerState): boolean {
-  const m = new Date(s.day * 86400000).getUTCMonth() + 1;
-  return m >= 8 || m <= 5;
-}
-
-function matchTomorrow(s: CareerState): boolean {
-  const f = nextUserFixture(s);
-  return !!f && f.day === s.day + 1;
-}
-
-function recentRatings(s: CareerState, n: number): number[] {
-  return s.user.ratings.slice(-n);
-}
-
-function avg(a: number[]): number {
-  return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
-}
-
-function coachAffinity(s: CareerState): number {
-  return s.life.people.find((p) => p.role === 'coach' && !p.gone)?.affinity ?? 50;
-}
-
-function opponentName(s: CareerState): string {
-  const f = nextUserFixture(s);
-  if (!f) return 'the opposition';
-  const oppId = f.home === s.user.clubId ? f.away : f.home;
-  return teamName(s, oppId);
-}
-
-export const EVENT_DEFS: EventDef[] = [
+const BASE_EVENTS: EventDef[] = [
   // ------------------------------------------------------------ club & dressing room
   {
     id: 'night_before_match',
     category: 'social',
+    tags: ['teammates', 'city'],
     trigger: 'evening',
     condition: (s) => hasClub(s) && matchTomorrow(s) && userAge(s) >= 17 && !s.user.injury,
     weight: (s) => (hasTrait(s.user, 'party') ? 0.3 : 0.14),
@@ -139,8 +35,13 @@ export const EVENT_DEFS: EventDef[] = [
       const m = mate(s, rng);
       return m ? { mate: m.first, mateId: m.id } : null;
     },
-    title: () => 'One drink?',
-    text: (s, c) => `${c.mate} texts: "Big game tomorrow, but a couple of us are going to that new bar in ${cityName(s)}. Just one drink, promise. You in?"`,
+    title: (_s, c) => variant(c, ['One drink?', 'Big game tomorrow', 'The group chat']),
+    text: (s, c) =>
+      vary(s, c, [
+        '{mate} texts: "Big game tomorrow, but a couple of us are going to that new bar in {city}. Just one drink, promise. You in?"',
+        'The group chat is buzzing: {mate} has booked a table at a rooftop place in {city}. "Match tomorrow, so just one. Two, max. Coming?"',
+        '{mate} is outside your flat with the engine running. "There is a birthday at the karaoke bar. Show your face for an hour, then home. Promise."',
+      ]),
     choices: [
       {
         label: 'Go out with them',
@@ -179,6 +80,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'tabloid_photo',
     category: 'media',
+    tags: ['media'],
     trigger: 'queued',
     title: () => 'Caught on camera',
     text: (s) => `A tabloid runs photos of you leaving a bar at 2am the night before the game. "${s.user.last.toUpperCase()} PARTY SHAME" is trending in ${cityName(s)}.`,
@@ -215,12 +117,18 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'journalist_bait',
     category: 'media',
+    tags: ['media', 'coach'],
     trigger: 'morning',
     condition: (s) => hasClub(s) && s.user.squad === 'first' && isSeason(s) && (s.reports[0]?.role !== 'start' || s.user.morale < 45),
     weight: () => 0.03,
     cooldown: 45,
-    title: () => 'A loaded question',
-    text: (s) => `After training a journalist corners you: "You're clearly good enough to start. Is ${coachName(s)} making a mistake by not playing you?"`,
+    title: (_s, c) => variant(c, ['A loaded question', 'Off the record?', 'Fishing for a headline']),
+    text: (s, c) =>
+      vary(s, c, [
+        'After training a journalist corners you: "You are clearly good enough to start. Is {coach} making a mistake by not playing you?"',
+        'A reporter catches you in the car park: "Off the record — are you happy with how {coach} is using you? The fans think you should be starting."',
+        'At a sponsor event a journalist leans in: "Everyone can see you are better than the player starting ahead of you. Is {coach} blind?"',
+      ]),
     choices: [
       {
         label: '"I trust the coach completely."',
@@ -255,6 +163,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'coach_meeting',
     category: 'club',
+    tags: ['coach'],
     trigger: 'queued',
     title: () => 'Office. Now.',
     text: (s) => `${coachName(s)} slams the paper on the desk. "If you have something to say, you say it to my face. Not to the press."`,
@@ -292,6 +201,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'rebel_talk',
     category: 'club',
+    tags: ['teammates', 'coach'],
     trigger: 'morning',
     condition: (s) => hasClub(s) && s.user.squad === 'first' && isSeason(s) && peopleOf(s, 'teammate').length > 0,
     weight: () => 0.012,
@@ -335,7 +245,9 @@ export const EVENT_DEFS: EventDef[] = [
   },
   {
     id: 'teammate_mockery',
+    perSeason: 1,
     category: 'club',
+    tags: ['teammates'],
     trigger: 'morning',
     condition: (s) => hasClub(s) && peopleOf(s, 'teammate').length > 0 && !s.user.injury,
     weight: (s) => (hasTrait(s.user, 'hothead') ? 0.02 : 0.01),
@@ -344,8 +256,13 @@ export const EVENT_DEFS: EventDef[] = [
       const m = mate(s, rng);
       return m ? { mate: m.first, mateId: m.id } : null;
     },
-    title: () => 'Training-ground tension',
-    text: (_s, c) => `In a rondo ${c.mate} nutmegs you, then keeps mocking you in front of everyone. The lads are laughing.`,
+    title: (_s, c) => variant(c, ['Training-ground tension', 'Rondo trouble', 'The joke is on you']),
+    text: (s, c) =>
+      vary(s, c, [
+        'In a rondo {mate} nutmegs you, then keeps mocking you in front of everyone. The lads are laughing.',
+        '{mate} has been doing an impression of your running style all week. Today he does it in front of the coaches, and the whole squad is crying with laughter.',
+        'Your new boots arrive. {mate} holds them up in the dressing room: "Did your mum pick these?" The laughter does not stop for a long time.',
+      ]),
     choices: [
       {
         label: 'Laugh it off',
@@ -387,13 +304,20 @@ export const EVENT_DEFS: EventDef[] = [
   },
   {
     id: 'coach_praise',
+    perSeason: 1,
     category: 'club',
+    tags: ['coach'],
     trigger: 'morning',
     condition: (s) => hasClub(s) && recentRatings(s, 3).length === 3 && avg(recentRatings(s, 3)) >= 7.3,
     weight: () => 0.15,
     cooldown: 40,
-    title: () => 'The coach is impressed',
-    text: (s) => `${coachName(s)} stops you after training: "Your last few games have been excellent. Keep this up."`,
+    title: (_s, c) => variant(c, ['The coach is impressed', 'A word after training', 'Thumbs up from the boss']),
+    text: (s, c) =>
+      vary(s, c, [
+        '{coach} stops you after training: "Your last few games have been excellent. Keep this up."',
+        '{coach} is waiting by your car after training. "I do not say this often: you have been outstanding lately. Do not stop now."',
+        'In the team meeting {coach} freezes the video on one of your runs. "This. This is what I want from all of you." Twenty heads turn your way.',
+      ]),
     choices: [
       {
         label: 'Thank him',
@@ -422,13 +346,20 @@ export const EVENT_DEFS: EventDef[] = [
   },
   {
     id: 'benched_frustration',
+    perSeason: 1,
     category: 'club',
+    tags: ['coach', 'career'],
     trigger: 'morning',
     condition: (s) => hasClub(s) && s.reports.length >= 3 && s.reports.slice(0, 3).every((r) => r.role !== 'start' && !r.youth),
     weight: () => 0.25,
     cooldown: 30,
-    title: () => 'Stuck on the bench',
-    text: () => 'Three games without starting. You are frustrated and your family keeps asking why you are not playing.',
+    title: (_s, c) => variant(c, ['Stuck on the bench', 'Splinters', 'Warming the bench']),
+    text: (s, c) =>
+      vary(s, c, [
+        'Three games without starting. You are frustrated and your family keeps asking why you are not playing.',
+        'Another game, another ninety minutes in a bib on the bench. {dad} has started texting you the coach\'s substitutions with question marks.',
+        'Three games without starting. Your friends have stopped asking whether you are playing at the weekend; they just ask if you are "in the squad".',
+      ]),
     choices: [
       {
         label: 'Ask the coach what to improve',
@@ -476,6 +407,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'captaincy',
     category: 'club',
+    tags: ['career', 'teammates'],
     trigger: 'weekly',
     condition: (s) => hasClub(s) && s.user.squad === 'first' && userAge(s) >= 23 && coachAffinity(s) >= 68 && !s.events.flags[`captain-${s.user.clubId}`] && (s.user.contract.role === 'key' || s.user.contract.role === 'star' || hasTrait(s.user, 'leader')),
     weight: (s) => (hasTrait(s.user, 'leader') ? 0.2 : 0.06),
@@ -509,6 +441,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'mentor_offer',
     category: 'club',
+    tags: ['teammates'],
     trigger: 'weekly',
     condition: (s) => hasClub(s) && userAge(s) < 20 && !s.life.people.some((p) => p.role === 'mentor' && !p.gone),
     weight: () => 0.08,
@@ -543,12 +476,18 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'community_day',
     category: 'club',
+    tags: ['charity', 'fans'],
     trigger: 'weekly',
     condition: (s) => hasClub(s),
     weight: () => 0.05,
     cooldown: 120,
-    title: () => 'Community day',
-    text: (s) => `${clubName(s)} is running a community day at a local school on your day off. Attendance is voluntary.`,
+    title: (_s, c) => variant(c, ['Community day', 'The new pitch', 'Holiday camp']),
+    text: (s, c) =>
+      vary(s, c, [
+        '{club} is running a community day at a local school on your day off. Attendance is voluntary.',
+        'The club\'s foundation is opening a new five-a-side pitch at a youth centre in {city} on your day off. They need a player to cut the ribbon and play with the kids.',
+        '{club}\'s community team is running a holiday football camp for kids from the estates near the stadium, and would love a first-team player to drop in.',
+      ]),
     choices: [
       {
         label: 'Go and coach the kids',
@@ -576,6 +515,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'scout_watching',
     category: 'career',
+    tags: ['career'],
     trigger: 'matchEve',
     condition: (s) => hasClub(s) && !s.user.injury && s.user.rep.national < 60,
     weight: (s) => 0.06 + s.user.form / 1500,
@@ -587,8 +527,13 @@ export const EVENT_DEFS: EventDef[] = [
       const c = rng.pick(bigger);
       return { club: c.name, clubId: c.id };
     },
-    title: () => 'A scout in the stands',
-    text: (_s, c) => `Word reaches you: the chief scout of ${c.club} will be in the stands tomorrow.`,
+    title: (_s, c) => variant(c, ['A scout in the stands', 'Being watched', 'Rumours from the stands']),
+    text: (s, c) =>
+      vary(s, c, [
+        'Word reaches you: the chief scout of {club} will be in the stands tomorrow.',
+        'A text from an unknown number: "Do not look for him, but the head of recruitment at {club} has a ticket for tomorrow."',
+        'A reporter tips you off: {club} are sending two scouts to tomorrow\'s game, and they are not there for the opposition.',
+      ]),
     choices: [
       {
         label: 'Stay calm, play your game',
@@ -629,6 +574,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'contract_rumour',
     category: 'media',
+    tags: ['media', 'career'],
     trigger: 'morning',
     condition: (s) => hasClub(s) && s.user.rep.national > 25 && s.user.contract.kind === 'pro',
     weight: () => 0.012,
@@ -639,8 +585,13 @@ export const EVENT_DEFS: EventDef[] = [
       if (!bigger.length) return null;
       return { club: rng.pick(bigger).name };
     },
-    title: () => 'Transfer gossip',
-    text: (_s, c) => `The papers claim ${c.club} are preparing a bid for you. Fans are nervous; reporters want a reaction.`,
+    title: (_s, c) => variant(c, ['Transfer gossip', 'Linked with a move', 'Paper talk']),
+    text: (s, c) =>
+      vary(s, c, [
+        'The papers claim {club} are preparing a bid for you. Fans are nervous; reporters want a reaction.',
+        '"{club} PLOT SUMMER SWOOP" — your face on the back page next to their badge. The fans\' forum is in meltdown.',
+        'A transfer journalist with a huge following claims {club} have made you their number one target. Your phone does not stop buzzing.',
+      ]),
     choices: [
       {
         label: '"I am happy here."',
@@ -671,12 +622,18 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'agent_approach',
     category: 'career',
+    tags: ['agent'],
     trigger: 'weekly',
     condition: (s) => !agent(s) && userAge(s) >= 16.3,
     weight: (s) => 0.08 + s.user.rep.national / 300,
     cooldown: 120,
-    title: () => 'An agent calls',
-    text: () => 'A smooth voice on the phone: "I represent some of the best young players in the country. I think I can make you a lot of money."',
+    title: (_s, c) => variant(c, ['An agent calls', 'Representation', 'A card for your dad']),
+    text: (_s, c) =>
+      variant(c, [
+        'A smooth voice on the phone: "I represent some of the best young players in the country. I think I can make you a lot of money."',
+        'After a game a man in a sharp suit hands your dad a business card. "I look after some of the best young players in the country. Your boy could be one of them."',
+        'An agent has been at your last three games. Today he finally introduces himself: "I can get you a better contract and a boot deal by Christmas."',
+      ]),
     choices: [
       {
         label: 'Sign with him',
@@ -693,10 +650,11 @@ export const EVENT_DEFS: EventDef[] = [
       {
         label: 'Ask your parents first',
         hint: '+family',
+        available: (_s, c) => (c.asked ? 'Your parents have already met him' : true),
         auto: 1,
         apply: (s) => {
           fx(s, { family: 4 });
-          s.events.queue.push({ defId: 'agent_approach', day: s.day + 10, ctx: {} });
+          queueEvent(s, 'agent_approach', 10, { asked: 1 });
           return 'Your parents want to meet him first. He will call back.';
         },
       },
@@ -710,12 +668,20 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'retirement_thoughts',
     category: 'career',
+    tags: ['career'],
     trigger: 'weekly',
     condition: (s) => userAge(s) >= 33 && !s.events.flags.retireDecided,
     weight: (s) => (userAge(s) - 32) * 0.02 + (s.user.injury ? 0.05 : 0),
     cooldown: 120,
-    title: () => 'Thinking about the end',
-    text: (s) => `At ${Math.floor(userAge(s))}, recovery takes longer and the young players are quicker. Your partner, family and agent all ask the same question: how much longer?`,
+    title: (_s, c) => variant(c, ['Thinking about the end', 'How much longer?', 'The question']),
+    text: (s, c) => {
+      const age = Math.floor(userAge(s));
+      return variant(c, [
+        `At ${age}, recovery takes longer and the young players are quicker. Your partner, family and agent all ask the same question: how much longer?`,
+        `At ${age}, the physio spends longer on you than on anyone else and a kid from the academy calls you "sir". Everyone is too polite to ask, so you ask yourself: how much longer?`,
+        'A former teammate announces his retirement on social media — and he is younger than you. Your agent calls that afternoon: "Have you thought about when?"',
+      ]);
+    },
     choices: [
       {
         label: 'Retire at the end of the season',
@@ -744,14 +710,19 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'post_match_interview',
     category: 'media',
+    tags: ['media'],
     trigger: 'postMatch',
     condition: (s) => !!s.reports[0]?.user && (s.reports[0].user!.rating >= 7.4 || s.reports[0].user!.rating <= 5.6) && !s.reports[0].youth,
     weight: () => 0.45,
     cooldown: 10,
-    title: () => 'Flash interview',
-    text: (s) => {
+    title: (_s, c) => variant(c, ['Flash interview', 'Mixed zone', 'A microphone in your face']),
+    text: (s, c) => {
       const r = s.reports[0];
-      return `${r ? `${r.homeName} ${r.hg}-${r.ag} ${r.awayName}. ` : ''}A microphone is pushed in your face: "What happened out there today?"`;
+      const good = (r?.user?.rating ?? 6) >= 7;
+      const q = good
+        ? variant(c, ['"What happened out there today?"', '"Talk us through that performance."', `"Was that the best you have played in a ${clubName(s)} shirt?"`])
+        : variant(c, ['"What happened out there today?"', '"A difficult afternoon for you — what went wrong?"', '"The fans were on your back today. Did you hear them?"']);
+      return `${r ? `${r.homeName} ${r.hg}-${r.ag} ${r.awayName}. ` : ''}A microphone is pushed in your face: ${q}`;
     },
     choices: [
       {
@@ -790,6 +761,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'pre_match_press',
     category: 'media',
+    tags: ['media'],
     trigger: 'matchEve',
     condition: (s) => {
       const f = nextUserFixture(s);
@@ -799,8 +771,15 @@ export const EVENT_DEFS: EventDef[] = [
     },
     weight: () => 0.5,
     cooldown: 7,
-    title: () => 'Pre-match press conference',
-    text: (s) => `Big game tomorrow against ${opponentName(s)}. The room is packed.`,
+    title: (_s, c) => variant(c, ['Pre-match press conference', 'Facing the press', 'Media day']),
+    text: (s, c) => {
+      const opp = opponentName(s);
+      return variant(c, [
+        `Big game tomorrow against ${opp}. The room is packed.`,
+        `Tomorrow is ${opp}. Thirty cameras, a dozen microphones and one journalist who always asks about your contract.`,
+        `The press officer briefs you on the way in: "They will ask about ${opp}, and they will try to get a headline." The room falls silent as you sit down.`,
+      ]);
+    },
     choices: [
       {
         label: 'Confident: "We will win."',
@@ -835,13 +814,20 @@ export const EVENT_DEFS: EventDef[] = [
   },
   {
     id: 'pundit_criticism',
+    perSeason: 1,
     category: 'media',
+    tags: ['media'],
     trigger: 'morning',
     condition: (s) => recentRatings(s, 3).length === 3 && avg(recentRatings(s, 3)) < 6.1,
     weight: () => 0.12,
     cooldown: 40,
-    title: () => 'The pundits are not kind',
-    text: (s) => `A famous TV pundit: "${s.user.last}? Overrated. I do not know what the fuss is about."`,
+    title: (_s, c) => variant(c, ['The pundits are not kind', 'Studio verdict', 'Torn apart on TV']),
+    text: (s, c) =>
+      variant(c, [
+        `A famous TV pundit: "${s.user.last}? Overrated. I do not know what the fuss is about."`,
+        `On last night's highlights show a former international spends four minutes dissecting your mistakes on a touchscreen. "Not good enough for ${clubName(s)}. Simple as that."`,
+        'A newspaper columnist gives you three out of ten and calls you "a passenger". Your mum has cut it out to "show you what you are up against".',
+      ]),
     choices: [
       {
         label: 'Let your football do the talking',
@@ -865,13 +851,20 @@ export const EVENT_DEFS: EventDef[] = [
   },
   {
     id: 'fan_abuse',
+    perSeason: 1,
     category: 'social',
+    tags: ['fans', 'media'],
     trigger: 'evening',
     condition: (s) => s.user.followers > 2000 && recentRatings(s, 2).length === 2 && avg(recentRatings(s, 2)) < 6,
     weight: () => 0.12,
     cooldown: 45,
-    title: () => 'Online abuse',
-    text: () => 'After two poor games your notifications are full of abuse. Some messages are really nasty.',
+    title: (_s, c) => variant(c, ['Online abuse', 'Notifications off?', 'The comments section']),
+    text: (_s, c) =>
+      variant(c, [
+        'After two poor games your notifications are full of abuse. Some messages are really nasty.',
+        'Two bad games and the comments under your last post are a sewer. Somebody has found your mum\'s account too.',
+        'You make the mistake of reading the replies after the match. The worst ones are not about football.',
+      ]),
     choices: [
       {
         label: 'Block, report, move on',
@@ -905,12 +898,18 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'fan_encounter',
     category: 'social',
+    tags: ['fans', 'city'],
     trigger: 'evening',
     condition: (s) => s.user.rep.local > 8,
     weight: () => 0.025,
     cooldown: 25,
-    title: () => 'A young fan',
-    text: (s) => `Outside a shop in ${cityName(s)} a kid in your shirt freezes, then whispers: "Can… can I have a photo?"`,
+    title: (_s, c) => variant(c, ['A young fan', 'Starstruck', 'A fan in your shirt']),
+    text: (s, c) =>
+      vary(s, c, [
+        'Outside a shop in {city} a kid in your shirt freezes, then whispers: "Can… can I have a photo?"',
+        'At a petrol station outside {city} a teenager in a {club} shirt with your name on the back drops his crisps. "Dad! DAD! It is him!"',
+        'In the queue at the bakery a boy tugs his dad\'s sleeve and points at you, too shy to speak. His dad has watched {club} for forty years and looks just as nervous.',
+      ]),
     choices: [
       {
         label: 'Photo, autograph and a chat',
@@ -934,13 +933,20 @@ export const EVENT_DEFS: EventDef[] = [
   },
   {
     id: 'celebrity_party',
+    perSeason: 1,
     category: 'social',
+    tags: ['city', 'media'],
     trigger: 'evening',
     condition: (s) => s.user.followers > 60000 && userAge(s) >= 18,
     weight: () => 0.02,
     cooldown: 60,
-    title: () => 'Celebrity invitation',
-    text: () => 'A famous musician invites you to an exclusive party. Cameras, influencers, a rooftop pool.',
+    title: (_s, c) => variant(c, ['Celebrity invitation', 'VIP list', 'A rooftop party']),
+    text: (_s, c) =>
+      variant(c, [
+        'A famous musician invites you to an exclusive party. Cameras, influencers, a rooftop pool.',
+        'A famous actor\'s birthday in a private members\' club: three floors, a DJ flown in from abroad and a strict no-phones policy that nobody follows.',
+        'A pop star you have never met messages you: a yacht party on Saturday night, "everybody who matters will be there".',
+      ]),
     choices: [
       {
         label: 'Go',
@@ -965,6 +971,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'brand_controversy',
     category: 'money',
+    tags: ['money', 'media'],
     trigger: 'weekly',
     condition: (s) => s.life.sponsors.length > 0,
     weight: () => 0.04,
@@ -1000,6 +1007,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'family_emergency',
     category: 'family',
+    tags: ['family', 'health'],
     trigger: 'morning',
     condition: (s) => s.life.people.some((p) => p.role === 'father' && !p.gone),
     weight: () => 0.0025,
@@ -1042,12 +1050,18 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'homesick',
     category: 'family',
+    tags: ['family', 'city'],
     trigger: 'evening',
     condition: (s) => s.life.cityId !== s.life.hometown && (userAge(s) < 20 || hasTrait(s.user, 'family')) && s.life.happiness.family < 60,
     weight: () => 0.03,
     cooldown: 50,
-    title: () => 'Homesick',
-    text: (s) => `It is raining in ${cityName(s)}, your flat is quiet, and all you can think about is home.`,
+    title: (_s, c) => variant(c, ['Homesick', 'Missing home', 'A quiet flat']),
+    text: (s, c) =>
+      vary(s, c, [
+        'It is raining in {city}, your flat is quiet, and all you can think about is home.',
+        'Sunday evening in {city}. {mum} sends a photo of the family dinner table — your chair empty — and you have to put the phone down for a minute.',
+        'You walk past a bakery that smells exactly like the one at the end of your street in {hometown}, and suddenly you would give anything to be there.',
+      ]),
     choices: [
       {
         label: 'Video call the family',
@@ -1082,6 +1096,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'parents_advice',
     category: 'family',
+    tags: ['family'],
     trigger: 'weekly',
     condition: (s) => userAge(s) < 19 && s.user.professionalism < 45,
     weight: () => 0.15,
@@ -1111,7 +1126,9 @@ export const EVENT_DEFS: EventDef[] = [
   },
   {
     id: 'birthday',
+    routine: true,
     category: 'life',
+    tags: ['family', 'friends'],
     trigger: 'morning',
     condition: (s) => {
       const b = new Date(s.user.born * 86400000);
@@ -1121,7 +1138,14 @@ export const EVENT_DEFS: EventDef[] = [
     weight: () => 1,
     cooldown: 300,
     title: (s) => `Happy ${Math.floor(userAge(s))}th birthday!`,
-    text: (s) => `You are ${Math.floor(userAge(s))} today. Messages pour in from family, friends and teammates.`,
+    text: (s, c) => {
+      const age = Math.floor(userAge(s));
+      return variant(c, [
+        `You are ${age} today. Messages pour in from family, friends and teammates.`,
+        `${age} today. The lads have covered your car in balloons and the kit man has hidden a cake in your locker.`,
+        `${age} today. Your phone wakes you at six with a song from your family, slightly out of tune.`,
+      ]);
+    },
     choices: [
       {
         label: 'Party with friends and teammates',
@@ -1156,6 +1180,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'friend_needs_help',
     category: 'social',
+    tags: ['friends'],
     trigger: 'evening',
     condition: (s) => peopleOf(s, 'friend').some((p) => p.affinity > 55),
     weight: () => 0.015,
@@ -1206,12 +1231,18 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'charity_request',
     category: 'social',
+    tags: ['charity'],
     trigger: 'weekly',
     condition: (s) => s.user.rep.local > 10,
     weight: () => 0.06,
     cooldown: 90,
-    title: () => 'A letter from a hospital',
-    text: (s) => `The children's ward at ${cityName(s)} General asks whether you could visit, or support their appeal.`,
+    title: (_s, c) => variant(c, ['A letter from a hospital', 'A request from the ward', 'Can you help?']),
+    text: (s, c) =>
+      vary(s, c, [
+        'The children\'s ward at {city} General asks whether you could visit, or support their appeal.',
+        'A nurse at {city} General writes to the club: one of her young patients, a huge {club} fan, has a long operation next week. Could you visit — or help their appeal for a new playroom?',
+        'The children\'s hospice in {city} is short of its target for a sensory room. They ask whether you would visit or back the appeal.',
+      ]),
     choices: [
       {
         label: 'Visit the ward',
@@ -1248,6 +1279,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'romance_meet',
     category: 'romance',
+    tags: ['romance'],
     trigger: 'queued',
     condition: (s) => !partner(s),
     prepare: (_s, rng) => ({ place: rng.pick(['at the bar', 'in the queue', 'at a friend\'s table', 'on the dance floor', 'at the quiz']) }),
@@ -1288,6 +1320,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'become_partners',
     category: 'romance',
+    tags: ['romance'],
     trigger: 'weekly',
     condition: (s) => {
       const p = partner(s);
@@ -1325,6 +1358,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'partner_neglected',
     category: 'romance',
+    tags: ['romance'],
     trigger: 'evening',
     condition: (s) => {
       const p = partner(s);
@@ -1332,8 +1366,13 @@ export const EVENT_DEFS: EventDef[] = [
     },
     weight: () => 0.12,
     cooldown: 25,
-    title: () => 'Feeling neglected',
-    text: (s) => `${partner(s)?.first ?? 'Your partner'}: "You are always training, travelling or on your phone. Do you even have time for us?"`,
+    title: (_s, c) => variant(c, ['Feeling neglected', 'We need to talk', 'Two ships passing']),
+    text: (s, c) =>
+      vary(s, c, [
+        '{partner}: "You are always training, travelling or on your phone. Do you even have time for us?"',
+        '{partner} has cooked dinner three times this week; you missed all three. Tonight there is a note on the table: "We need to talk."',
+        '{partner} goes quiet halfway through a film. "When did we last go out — just the two of us? I cannot remember. Can you?"',
+      ]),
     choices: [
       {
         label: 'Plan a special weekend',
@@ -1370,6 +1409,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'breakup',
     category: 'romance',
+    tags: ['romance'],
     trigger: 'evening',
     condition: (s) => {
       const p = partner(s);
@@ -1407,6 +1447,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'move_in',
     category: 'romance',
+    tags: ['romance', 'housing'],
     trigger: 'weekly',
     condition: (s) => {
       const p = partner(s);
@@ -1443,6 +1484,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'proposal',
     category: 'romance',
+    tags: ['romance'],
     trigger: 'weekly',
     condition: (s) => {
       const p = partner(s);
@@ -1483,6 +1525,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'wedding',
     category: 'romance',
+    tags: ['romance', 'family'],
     trigger: 'queued',
     condition: (s) => partner(s)?.stage === 'engaged',
     title: () => 'The big day',
@@ -1520,12 +1563,18 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'injury_scare',
     category: 'health',
+    tags: ['health'],
     trigger: 'morning',
     condition: (s) => !s.user.injury && s.user.energy < 45 && isSeason(s),
     weight: () => 0.06,
     cooldown: 30,
-    title: () => 'A tight hamstring',
-    text: () => 'In the warm-up your hamstring feels tight. Probably nothing… probably.',
+    title: (_s, c) => variant(c, ['A tight hamstring', 'A twinge', 'Something does not feel right']),
+    text: (_s, c) =>
+      variant(c, [
+        'In the warm-up your hamstring feels tight. Probably nothing… probably.',
+        'Your calf has been tight since the weekend. In the warm-up it twinges every time you push off.',
+        'You wake up with a stiff back and a heaviness in your groin. The fitness coach raises an eyebrow at your sprint numbers.',
+      ]),
     choices: [
       {
         label: 'Tell the physio and sit out',
@@ -1565,10 +1614,16 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'rehab_choice',
     category: 'health',
+    tags: ['health'],
     trigger: 'queued',
     condition: (s) => !!s.user.injury && s.user.injury.rehab === null,
     title: (s) => `Rehab plan: ${s.user.injury?.name ?? 'injury'}`,
-    text: (s, c) => `The medical team estimate ${c.days} days out. How do you want to approach the recovery?`,
+    text: (_s, c) =>
+      variant(c, [
+        `The medical team estimate ${c.days} days out. How do you want to approach the recovery?`,
+        `The scan confirms it: ${c.days} days out. The physio lays three plans on the table.`,
+        `${c.days} days on the sidelines, according to the doctor. The head of medicine wants to know how you want to play it.`,
+      ]),
     choices: [
       {
         label: 'Standard rehab',
@@ -1607,6 +1662,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'school_exams',
     category: 'life',
+    tags: ['education', 'family'],
     trigger: 'weekly',
     condition: (s) => !s.life.school.graduated && userAge(s) < 17.6 && [5, 6].includes(new Date(s.day * 86400000).getUTCMonth() + 1),
     weight: () => 0.35,
@@ -1642,6 +1698,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'language_barrier',
     category: 'life',
+    tags: ['education', 'city'],
     trigger: 'weekly',
     condition: (s) => {
       const c = club(s, s.user.clubId);
@@ -1675,6 +1732,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'coaching_badge_offer',
     category: 'career',
+    tags: ['education', 'career'],
     trigger: 'weekly',
     condition: (s) => userAge(s) >= 24 && !s.life.education.completed.includes('coach_c') && !s.life.education.enrolled,
     weight: () => 0.04,
@@ -1700,6 +1758,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'investment_pitch',
     category: 'money',
+    tags: ['money', 'friends'],
     trigger: 'weekly',
     condition: (s) => s.life.money > 60000,
     weight: () => 0.05,
@@ -1732,6 +1791,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'car_temptation',
     category: 'money',
+    tags: ['money'],
     trigger: 'weekly',
     condition: (s) => s.life.money > 250000 && userAge(s) >= 18 && ['bus', 'bike', 'used_car', 'car'].includes(s.life.transport),
     weight: () => 0.08,
@@ -1761,6 +1821,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'club_vs_country',
     category: 'national',
+    tags: ['national', 'coach'],
     trigger: 'weekly',
     condition: (s) => s.user.national !== 'none' && hasClub(s) && s.user.energy < 60,
     weight: () => 0.05,
@@ -1794,7 +1855,9 @@ export const EVENT_DEFS: EventDef[] = [
   // ------------------------------------------------------------ the summer
   {
     id: 'holiday',
+    routine: true,
     category: 'life',
+    tags: ['city'],
     trigger: 'morning',
     condition: (s) => {
       const t = new Date(s.day * 86400000);
@@ -1803,7 +1866,12 @@ export const EVENT_DEFS: EventDef[] = [
     weight: () => 1,
     cooldown: 200,
     title: () => 'Summer break',
-    text: () => 'The season is over. You have a few weeks off before pre-season. Where to?',
+    text: (_s, c) =>
+      variant(c, [
+        'The season is over. You have a few weeks off before pre-season. Where to?',
+        'Another season done. Your body is begging for a break and your agent has sent three travel brochures. Where to?',
+        'The last whistle of the season has gone. A few weeks before pre-season, and a suitcase that has not been unpacked since the international break.',
+      ]),
     choices: [
       {
         label: 'Beach resort',
@@ -1856,12 +1924,18 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'burnout',
     category: 'health',
+    tags: ['health'],
     trigger: 'morning',
     condition: (s) => s.life.fatigueMental > 72 && !s.life.vacation,
     weight: () => 0.08,
     cooldown: 60,
-    title: () => 'Running on empty',
-    text: () => 'You wake up tired before the alarm goes. Training feels like a chore, your phone never stops and you snap at people you love. Something has to give.',
+    title: (_s, c) => variant(c, ['Running on empty', 'Burnt out', 'Nothing left in the tank']),
+    text: (_s, c) =>
+      variant(c, [
+        'You wake up tired before the alarm goes. Training feels like a chore, your phone never stops and you snap at people you love. Something has to give.',
+        'You sit in your car outside the training ground for twenty minutes before you can make yourself go in. Football used to be the best part of your day.',
+        'You forgot your mum\'s birthday, snapped at the kit man and have not slept properly for a week. Everyone has noticed; nobody knows what to say.',
+      ]),
     choices: [
       {
         label: 'See the club\'s sports psychologist',
@@ -1903,6 +1977,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'dodgy_supplement',
     category: 'health',
+    tags: ['health', 'integrity'],
     trigger: 'morning',
     condition: (s) => hasClub(s) && userAge(s) >= 17 && !s.events.flags.supplementTaken && peopleOf(s, 'teammate').length > 0,
     weight: () => 0.003,
@@ -1944,6 +2019,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'failed_test',
     category: 'health',
+    tags: ['health', 'integrity'],
     trigger: 'queued',
     title: () => 'Adverse finding',
     text: () => 'A letter from the anti-doping agency: your sample from the random test last month contains a banned stimulant. The club doctor asks what you have been taking.',
@@ -1983,6 +2059,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'new_friend',
     category: 'social',
+    tags: ['friends', 'city'],
     trigger: 'weekly',
     condition: (s) => userAge(s) >= 16 && peopleOf(s, 'friend').length < 5,
     weight: (s) => (s.life.cityId !== s.life.hometown ? 0.05 : 0.02) + (peopleOf(s, 'friend').length < 2 ? 0.05 : 0) + (hasTrait(s.user, 'introvert') ? -0.015 : 0),
@@ -2038,6 +2115,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'parents_house',
     category: 'family',
+    tags: ['family', 'money', 'housing'],
     trigger: 'weekly',
     condition: (s) => !s.events.flags.parentsHouse && s.life.money > 250000 * city(s, s.life.hometown).cost * 1.6 && s.life.people.some((p) => (p.role === 'mother' || p.role === 'father') && !p.gone),
     weight: () => 0.06,
@@ -2082,6 +2160,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'baby_news',
     category: 'family',
+    tags: ['family', 'romance'],
     trigger: 'weekly',
     condition: (s) => {
       const p = partner(s);
@@ -2125,6 +2204,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'baby_born',
     category: 'family',
+    tags: ['family'],
     trigger: 'queued',
     condition: (s) => !!partner(s),
     prepare: (s, rng) => {
@@ -2174,6 +2254,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'child_moment',
     category: 'family',
+    tags: ['family'],
     trigger: 'weekly',
     condition: (s) => peopleOf(s, 'child').length > 0,
     weight: () => 0.06,
@@ -2231,6 +2312,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'new_coach',
     category: 'club',
+    tags: ['coach'],
     trigger: 'queued',
     condition: (s) => hasClub(s),
     title: () => 'A new man in charge',
@@ -2272,6 +2354,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'teammate_clash',
     category: 'club',
+    tags: ['teammates'],
     trigger: 'morning',
     condition: (s) => hasClub(s) && !s.user.injury && isSeason(s) && peopleOf(s, 'teammate').length > 0,
     weight: (s) => (hasTrait(s.user, 'hothead') ? 0.012 : 0.004),
@@ -2326,6 +2409,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'match_fixer',
     category: 'career',
+    tags: ['integrity'],
     trigger: 'weekly',
     condition: (s) => hasClub(s) && s.user.squad === 'first' && userAge(s) >= 18 && !s.events.flags.fixerTaken,
     weight: () => 0.004,
@@ -2366,6 +2450,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'fixer_caught',
     category: 'career',
+    tags: ['integrity'],
     trigger: 'queued',
     title: () => 'Investigators at the door',
     text: () => 'Two investigators from the federation are waiting in the club office. They have betting records, phone data and a photo of you with the man in the expensive coat.',
@@ -2404,6 +2489,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'documentary_offer',
     category: 'media',
+    tags: ['media', 'money'],
     trigger: 'weekly',
     condition: (s) => hasClub(s) && (s.user.followers >= 60000 || s.user.rep.national >= 55),
     weight: () => 0.015,
@@ -2445,6 +2531,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'tapping_up',
     category: 'career',
+    tags: ['career'],
     trigger: 'weekly',
     condition: (s) => hasClub(s) && s.user.contract.kind === 'pro' && s.user.squad === 'first' && s.user.rep.national > 30 && !inTransferWindow(s.day),
     weight: () => 0.012,
@@ -2495,6 +2582,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'burglary',
     category: 'life',
+    tags: ['housing'],
     trigger: 'morning',
     condition: (s) => ['house', 'villa'].includes(s.life.housing.kind) && s.user.followers > 20000,
     weight: () => 0.003,
@@ -2538,6 +2626,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'mentor_youngster',
     category: 'club',
+    tags: ['teammates'],
     trigger: 'weekly',
     condition: (s) => hasClub(s) && s.user.squad === 'first' && userAge(s) >= 29 && s.day - (s.events.flags.mentoredYoungster ?? -9999) > 500,
     weight: (s) => (hasTrait(s.user, 'leader') ? 0.05 : 0.025),
@@ -2586,6 +2675,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'protege_breakthrough',
     category: 'club',
+    tags: ['teammates'],
     trigger: 'queued',
     title: () => 'The kid made it',
     text: (_s, c) => `${c.name} makes his first-team debut — and scores. In the post-match interview he says: "I owe a lot of this to the old man in our dressing room."`,
@@ -2613,6 +2703,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'international_retirement',
     category: 'national',
+    tags: ['national'],
     trigger: 'weekly',
     condition: (s) => s.user.national === 'senior' && userAge(s) >= 31 && s.user.caps >= 15 && !s.events.flags.intlRetired,
     weight: (s) => 0.01 + Math.max(0, userAge(s) - 31) * 0.01,
@@ -2647,6 +2738,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     id: 'testimonial',
     category: 'club',
+    tags: ['career', 'charity', 'fans'],
     trigger: 'weekly',
     condition: (s) => hasClub(s) && !s.events.flags[`testimonial-${s.user.clubId}`] && s.user.history.filter((h) => h.clubId === s.user.clubId && !h.loan).length >= 10,
     weight: () => 0.1,
@@ -2682,6 +2774,9 @@ export const EVENT_DEFS: EventDef[] = [
     ],
   },
 ];
+
+/** the whole catalogue: the original beats plus the story events (careers, life stages, chains) */
+export const EVENT_DEFS: EventDef[] = [...BASE_EVENTS, ...STORY_EVENTS];
 
 /** debugging / tests: all ids are unique */
 export function eventIds(): string[] {

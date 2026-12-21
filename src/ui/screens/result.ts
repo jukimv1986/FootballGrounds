@@ -9,6 +9,7 @@ import { withNav } from '../nav';
 import type { Screen } from '../router';
 import type { LoadingTeam } from './loading';
 import { teamCrest } from '../teams';
+import { createGoalClipPanel } from '../clipshare';
 import { HINT_NAVIGATE, HINT_SELECT, button, screenFrame } from '../widgets';
 
 export interface ResultAction {
@@ -83,6 +84,9 @@ export function createResultScreen(o: ResultScreenOptions): Screen {
       )
     : null;
 
+  // NEW: the match's goal clips, each with a share button (freed when the screen is left)
+  const clips = createGoalClipPanel({ variant: 'menu', releaseOnDispose: true });
+
   const el = screenFrame({
     id: 'result',
     kicker: o.kicker ?? 'Match',
@@ -100,6 +104,7 @@ export function createResultScreen(o: ResultScreenOptions): Screen {
           team(o.away, 'away'),
         ),
         h('div', { class: 'panel result-events' }, events(0), events(1)),
+        clips?.el ?? null,
         motmCard,
       ),
     ],
@@ -107,5 +112,5 @@ export function createResultScreen(o: ResultScreenOptions): Screen {
     actions: o.actions.map((a, i) => button(a.label, a.onClick, { kind: a.kind ?? (i === 0 ? 'primary' : 'default'), icon: a.icon, attrs: i === 0 ? { 'data-nav-default': true } : {} })),
   });
 
-  return withNav({ el }, { onBack: o.onBack ?? (() => undefined) });
+  return withNav({ el, onHide: () => clips?.dispose() }, { onBack: o.onBack ?? (() => undefined) });
 }

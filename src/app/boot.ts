@@ -8,6 +8,7 @@ import { ThreeRenderer } from '../engine/render/threerenderer';
 import { GetConfiguration } from '../game/globals';
 import { InitControllers } from '../game/hid/controllers';
 import { SetPlayerModelDetail } from '../game/onthepitch/player/humanoid/humanoidbase';
+import { ClipFrameRendered } from './clips';
 import { InstallMatchSessionRunner, type MatchRenderer } from './matchsessionrunner';
 
 export interface BootProgress {
@@ -56,6 +57,8 @@ export async function bootRuntime(report?: (progress: BootProgress) => void): Pr
         SetPlayerModelDetail(QUALITY_PRESETS[q].playerModelDetail);
       }
       r.Render(scene3D, camera);
+      // goal clips copy the frame while its drawing buffer is still valid (no-op unless recording)
+      ClipFrameRendered(canvas);
     },
     Clear: () => r.Clear(),
   };

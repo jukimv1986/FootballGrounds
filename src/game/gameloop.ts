@@ -19,6 +19,7 @@
 // "relative time" and the snapshot times consistent (the original scheduler did the same with
 // startTime while a sequence was paused).
 
+import { FramePacer } from './framepacer';
 import { EnvironmentManager, GetScheduler, type TaskSequenceInfo } from './globals';
 
 /** what the loop drives: the GameTask (or a fake in tests) */
@@ -37,6 +38,8 @@ export interface FrameInfo {
   frameTime_ms: number;
   /** relative sequence time (EnvironmentManager time - startTime_ms) at the put phase */
   putTime_ms: number;
+  /** NEW: wall time spent in this frame's game steps and put phase, ms (the CPU part of the frame before rendering) */
+  workTime_ms: number;
 }
 
 export interface GameLoopOptions {
@@ -69,6 +72,27 @@ export interface HeadlessOptions {
 
 const defaultClock = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
+// NEW: frame rate caps (battery / heat on phones), shared by every loop. Several parts of the app can
+// ask for a cap (the graphics quality, the pause menu); the lowest one wins.
+const frameRateCaps = new Map<string, number>();
+
+/** NEW: sets (fps > 0) or removes (0 / null) the frame rate cap `source` asks for */
+export function SetFrameRateCap(source: string, fps: number | null): void {
+  if (fps && fps > 0) frameRateCaps.set(source, fps);
+  else frameRateCaps.delete(source);
+}
+
+/** NEW: the effective frame rate cap (the lowest requested), 0 = none */
+export function GetFrameRateCap(): number {
+  let cap = 0;
+  for (const fps of frameRateCaps.values()) if (cap === 0 || fps < cap) cap = fps;
+  return cap;
+}
+
+function PageHidden(): boolean {
+  return typeof document !== 'undefined' && document.hidden === true;
+}
+
 export class GameLoop {
   protected task: GameSequenceTask;
   protected options: GameLoopOptions;
@@ -83,6 +107,8 @@ export class GameLoop {
   protected frameHandle: number | null = null;
   protected suspended = false;
   protected lastFrameTime_ms = 0;
+  /** NEW: skips animation frames to honour GetFrameRateCap() */
+  protected pacer = new FramePacer();
 
   /** totals, for diagnostics */
   totalSteps = 0;
@@ -136,6 +162,7 @@ export class GameLoop {
     }
     if (this.running) return;
     this.running = true;
+    this.pacer.Reset();
     this.ScheduleFrame();
   }
 
@@ -185,6 +212,13 @@ export class GameLoop {
     this.frameHandle = this.requestFrame(() => {
       this.frameHandle = null;
       if (!this.running) return;
+      // NEW: no work at all while the page is hidden (requestAnimationFrame normally stops there, the
+      // setTimeout fallback and some webviews don't), and frame pacing: a skipped frame runs no steps,
+      // they are simply due on the next rendered frame
+      if (PageHidden() || !this.pacer.ShouldRender(this.clock(), GetFrameRateCap())) {
+        this.ScheduleFrame();
+        return;
+      }
       try {
         this.Tick();
       } catch (error) {
@@ -216,6 +250,7 @@ export class GameLoop {
   Tick(): FrameInfo {
     const info = this.Info();
     const now = this.Now();
+    const workStart_ms = this.clock();
     const frameTime_ms = now - this.lastFrameTime_ms;
     this.lastFrameTime_ms = now;
 
@@ -240,7 +275,7 @@ export class GameLoop {
 
     this.task.PutPhase();
     this.totalFrames++;
-    const frame: FrameInfo = { steps, droppedSteps, frameTime_ms, putTime_ms: this.Now() - info.startTime_ms };
+    const frame: FrameInfo = { steps, droppedSteps, frameTime_ms, putTime_ms: this.Now() - info.startTime_ms, workTime_ms: this.clock() - workStart_ms };
     this.options.onFrame?.(frame);
     return frame;
   }

@@ -59,6 +59,11 @@ export interface RenderStats {
   /** smoothed interval between Render() calls, ms, and the resulting frame rate */
   frameIntervalMs: number;
   fps: number;
+  /** NEW: current render scale (SetRenderScale) and the resulting drawing buffer pixel ratio */
+  renderScale: number;
+  pixelRatio: number;
+  /** NEW: current shadow map size in texels (0 without shadows) */
+  shadowMapSize: number;
   meshes: number;
   geometries: number;
   materials: number;
@@ -127,6 +132,9 @@ export class ThreeRenderer {
     syncTimeMs: 0,
     frameIntervalMs: 16.7,
     fps: 60,
+    renderScale: 1,
+    pixelRatio: 1,
+    shadowMapSize: 0,
     meshes: 0,
     geometries: 0,
     materials: 0,
@@ -159,6 +167,8 @@ export class ThreeRenderer {
   private settings: QualitySettings;
   private readonly antialias: boolean;
   private renderScale: number;
+  /** NEW: shadow map size halvings on top of the preset (adaptive quality under sustained load) */
+  private shadowReduction = 0;
   private fogStrength: number;
 
   private readonly geometryEntries = new Map<Geometry, GeometryEntry>();
@@ -170,7 +180,9 @@ export class ThreeRenderer {
   private width = 1;
   private height = 1;
 
-  private readonly onWindowResize = (): void => this.Resize();
+  private readonly onWindowResize = (): void => this.RequestResize();
+  /** NEW: a resize waiting for the next Render() */
+  private resizePending = false;
   private resizeObserver: ResizeObserver | null = null;
 
   // scratch objects
@@ -256,7 +268,7 @@ export class ThreeRenderer {
     this.Resize();
     if (typeof window !== 'undefined') window.addEventListener('resize', this.onWindowResize);
     if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => this.Resize());
+      this.resizeObserver = new ResizeObserver(() => this.RequestResize());
       this.resizeObserver.observe(canvas);
     }
   }
@@ -326,7 +338,54 @@ export class ThreeRenderer {
     this.Resize();
   }
 
+  GetRenderScale(): number {
+    return this.renderScale;
+  }
+
+  /** NEW: the drawing buffer pixel ratio at render scale 1 (device pixel ratio capped by the quality preset) */
+  GetBasePixelRatio(): number {
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    return Math.min(dpr, this.settings.maxPixelRatio);
+  }
+
+  /** NEW: canvas size in CSS pixels (as of the last resize) */
+  GetViewportSize(): { width: number; height: number } {
+    return { width: this.width, height: this.height };
+  }
+
+  /**
+   * NEW: halves the shadow map `steps` times on top of the quality preset (min 512 texels): cheaper
+   * shadow pass for slow devices under sustained load. 0 = the preset's size.
+   */
+  SetShadowReduction(steps: number): void {
+    const level = Math.max(0, Math.min(3, Math.floor(steps)));
+    if (level === this.shadowReduction) return;
+    this.shadowReduction = level;
+    if (this.shadowLight) this.ConfigureShadow(this.shadowLight.three as THREE.DirectionalLight);
+    else for (const entry of this.lightEntries.values()) if (entry.three instanceof THREE.DirectionalLight) this.ConfigureShadow(entry.three);
+  }
+
+  GetShadowReduction(): number {
+    return this.shadowReduction;
+  }
+
+  private ShadowMapSize(): number {
+    const size = this.settings.shadowMapSize;
+    return this.shadowReduction > 0 ? Math.max(Math.min(size, 512), size >> this.shadowReduction) : size;
+  }
+
+  /**
+   * NEW: resizes now, or, while frames are being rendered, right before the next one: resizing clears
+   * the canvas, and the cleared canvas would be presented for a frame (a black flash when a phone
+   * rotates mid-match).
+   */
+  RequestResize(): void {
+    if (this.lastRenderStart > 0 && performance.now() - this.lastRenderStart < 250) this.resizePending = true;
+    else this.Resize();
+  }
+
   Resize(): void {
+    this.resizePending = false;
     const canvas = this.canvas;
     const w = Math.max(1, Math.floor(canvas.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : canvas.width)));
     const h = Math.max(1, Math.floor(canvas.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : canvas.height)));
@@ -337,6 +396,8 @@ export class ThreeRenderer {
     this.height = h;
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(w, h, false);
+    this.stats.renderScale = this.renderScale;
+    this.stats.pixelRatio = pixelRatio;
   }
 
   /** renders the engine scene as seen by `camera` (null: the first camera found in the scene) */
@@ -349,6 +410,7 @@ export class ThreeRenderer {
     }
     this.lastRenderStart = start;
     this.frame++;
+    if (this.resizePending) this.Resize();
 
     const root = scene3D.GetRoot();
     if (!camera) camera = root.GetObjects<Camera>(e_ObjectType.e_ObjectType_Camera)[0] ?? null;
@@ -386,6 +448,8 @@ export class ThreeRenderer {
     s.materials = this.library.materialCount;
     s.textures = this.library.textureCount;
     s.programs = r.info.programs ? r.info.programs.length : 0;
+    const sun = this.shadowLight as LightEntry | null; // set by Walk()
+    s.shadowMapSize = sun && sun.three.castShadow ? (sun.three as THREE.DirectionalLight).shadow.mapSize.x : 0;
     s.syncTimeMs = synced - start;
     s.frameTimeMs = performance.now() - start;
   }
@@ -703,7 +767,7 @@ export class ThreeRenderer {
 
   private ConfigureShadow(light: THREE.DirectionalLight): void {
     const shadow = light.shadow;
-    const size = this.settings.shadowMapSize;
+    const size = this.ShadowMapSize();
     if (shadow.mapSize.x !== size) {
       shadow.mapSize.set(size, size);
       if (shadow.map) {

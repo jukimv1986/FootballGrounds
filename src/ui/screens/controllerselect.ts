@@ -31,6 +31,8 @@ export function listControllers(): ControllerEntry[] {
   return controllers.map((c, i) => {
     const type = c.GetDeviceType();
     const id = c.GetIdentifier();
+    // the on-screen touch controller reports itself as a keyboard-type device (identifier "touch")
+    if (id === 'touch') return { controllerID: i, name: 'Touch controls', kind: 'touch' };
     if (type === e_HIDeviceType.e_HIDeviceType_Keyboard) return { controllerID: i, name: 'Keyboard', kind: 'keyboard' };
     if (type === e_HIDeviceType.e_HIDeviceType_Gamepad) {
       pads++;

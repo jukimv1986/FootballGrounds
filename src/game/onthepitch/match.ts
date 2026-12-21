@@ -84,6 +84,20 @@ const AXIS_Z = new Vector3(0, 0, 1);
 // PORT: the tactics debug overlay was created inside `if (1 == 2)` in the C++; kept behind this flag
 const showTacticsDebug = false;
 
+/** the scoreboard clock text for a match time, "mm:ss" (C++ Match::Put; factored out for scenario starts) */
+export function FormatMatchClock(matchTime_ms: number): string {
+  const seconds = Math.trunc(matchTime_ms / 1000.0) % 60;
+  const minutes = Math.trunc(matchTime_ms / 60000.0);
+
+  let timeStr = '';
+  if (minutes < 10) timeStr += '0';
+  timeStr += String(minutes);
+  timeStr += ':';
+  if (seconds < 10) timeStr += '0';
+  timeStr += String(seconds);
+  return timeStr;
+}
+
 export class ReplaySpatialFrame {
   frameTime_ms = 0;
   position = new Vector3(0);
@@ -605,6 +619,14 @@ export class Match {
     this.bestPossessionTeamID = -1;
     this.SetMatchPhase(e_MatchPhase.e_MatchPhase_PreMatch);
 
+    // NEW: a scenario match shows its start minute on the clock before the kick-off
+    const scenario = matchData.GetScenario();
+    if (scenario) {
+      this.matchTime_ms = scenario.startMinute * 60000;
+      this.buf_matchTime_ms = this.matchTime_ms;
+      this.fetchedbuf_matchTime_ms = this.matchTime_ms;
+    }
+
     this.gameSequenceInfo = GetScheduler().GetTaskSequenceInfo('game');
 
     this.previousProcessTime_ms = EnvironmentManager.GetInstance().GetTime_ms() - this.gameSequenceInfo.startTime_ms;
@@ -667,6 +689,12 @@ export class Match {
     this.scoreboard = new Gui2ScoreBoard(windowManager, this);
     root.AddView(this.scoreboard);
     this.scoreboard.Show();
+    if (scenario) {
+      // NEW: scenario score and clock from the first frame (Put() only updates the clock once play runs)
+      this.scoreboard.SetGoalCount(0, matchData.GetGoalCount(0), false);
+      this.scoreboard.SetGoalCount(1, matchData.GetGoalCount(1), false);
+      this.scoreboard.SetTimeStr(FormatMatchClock(this.matchTime_ms));
+    }
 
     this.messageCaption = new Gui2Caption(windowManager, 'game_messages', 0, 0, 80, 8, '');
     this.messageCaption.SetTransparency(0.3);
@@ -940,12 +968,18 @@ export class Match {
   }
 
   SetMatchPhase(newMatchPhase: e_MatchPhase): void {
+    // NEW: a scenario match kicks off at its start minute, in the half that minute falls in
+    const scenario = this.matchData.GetScenario();
+    const scenarioKickOff = scenario !== null && this.matchPhase === e_MatchPhase.e_MatchPhase_PreMatch && newMatchPhase === e_MatchPhase.e_MatchPhase_1stHalf;
+    if (scenarioKickOff && scenario.startMinute >= 45) newMatchPhase = e_MatchPhase.e_MatchPhase_2ndHalf;
+
     this.matchPhase = newMatchPhase;
     if (this.matchPhase === e_MatchPhase.e_MatchPhase_1stHalf) this.matchTime_ms = 0;
     else if (this.matchPhase === e_MatchPhase.e_MatchPhase_2ndHalf) this.matchTime_ms = 2700000;
     else if (this.matchPhase === e_MatchPhase.e_MatchPhase_1stExtraTime) this.matchTime_ms = 5400000;
     else if (this.matchPhase === e_MatchPhase.e_MatchPhase_2ndExtraTime) this.matchTime_ms = 6300000;
     else if (this.matchPhase === e_MatchPhase.e_MatchPhase_Penalties) this.matchTime_ms = 7200000;
+    if (scenarioKickOff) this.matchTime_ms = scenario.startMinute * 60000; // NEW
 
     if (this.matchPhase === e_MatchPhase.e_MatchPhase_2ndHalf) {
       this.teams[0].RelaxFatigue(0.05);
@@ -1586,16 +1620,7 @@ export class Match {
 
       // clock
 
-      const seconds = Math.trunc(this.fetchedbuf_matchTime_ms / 1000.0) % 60;
-      const minutes = Math.trunc(this.fetchedbuf_matchTime_ms / 60000.0);
-
-      let timeStr = '';
-      if (minutes < 10) timeStr += '0';
-      timeStr += String(minutes);
-      timeStr += ':';
-      if (seconds < 10) timeStr += '0';
-      timeStr += String(seconds);
-      this.scoreboard.SetTimeStr(timeStr);
+      this.scoreboard.SetTimeStr(FormatMatchClock(this.fetchedbuf_matchTime_ms));
 
       if (this.messageCaptionRemoveTime_ms <= this.fetchedbuf_actualTime_ms) this.messageCaption.Hide();
 

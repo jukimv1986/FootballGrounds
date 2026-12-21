@@ -67,6 +67,9 @@ export class Referee {
 
     this.buffer.desiredSetPiece = e_SetPiece.e_SetPiece_KickOff;
     this.buffer.teamID = 0;
+    // NEW: a scenario match (daily challenge) can give the kick-off to the other team
+    const kickOffTeamID = match.GetMatchData().GetScenario()?.kickOffTeamID;
+    if (kickOffTeamID !== undefined) this.buffer.teamID = kickOffTeamID;
     this.buffer.stopTime = 0;
     this.buffer.prepareTime = 0;
     this.buffer.startTime = this.buffer.prepareTime + 2000;

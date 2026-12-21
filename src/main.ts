@@ -17,6 +17,17 @@ import { initNav } from './ui/nav';
 import { showTitleScreen } from './ui/screens/title';
 import { handleDeepLink } from './ui/deeplinks';
 import { track } from './ui/analytics';
+import { StartBackgroundPreload } from './app/backgroundpreload';
+
+/** production builds: cache files for fast repeat visits and offline play (public/sw.js) */
+function RegisterServiceWorker(): void {
+  if (!import.meta.env.PROD || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  const params = new URLSearchParams(location.search);
+  if (params.has('automation') && !params.has('sw')) return; // keep automated tests uncached
+  const register = () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((e) => console.warn('service worker not registered', e));
+  if (document.readyState === 'complete') void register();
+  else window.addEventListener('load', () => void register(), { once: true });
+}
 
 export { SaveConfiguration, LoadConfiguration } from './ui/config';
 
@@ -75,6 +86,8 @@ async function boot(): Promise<void> {
   hideSplash();
   track('boot', { quality: GetConfiguration().Get('graphics_quality', 'auto') || 'auto' });
   void handleDeepLink();
+  StartBackgroundPreload();
+  RegisterServiceWorker();
 }
 
 /** `?automation` exposes a small API for end-to-end tests (Playwright) */

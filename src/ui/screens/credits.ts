@@ -114,7 +114,7 @@ export function createCreditsScreen(): Screen {
   const el = h(
     'section',
     { class: 'screen screen--credits' },
-    h('div', { class: 'credits-bg', style: `background-image: url("${dataUrl('media/menu/credits/bg.png')}")`, 'aria-hidden': 'true' }),
+    h('div', { class: 'credits-bg', style: `background-image: url("${dataUrl('media/menu/credits/bg.jpg')}")`, 'aria-hidden': 'true' }),
     ballLayer,
     viewport,
     h(

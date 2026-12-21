@@ -121,7 +121,7 @@ export function createTitleScreen(): Screen {
       'div',
       { class: 'title-bg', 'aria-hidden': 'true' },
       h('div', { class: 'title-bg-layer title-bg-city', style: `background-image: url("${dataUrl('media/menu/backgrounds/megabackground01.jpg')}")` }),
-      h('div', { class: 'title-bg-layer title-bg-player', style: `background-image: url("${dataUrl('media/menu/credits/bg.png')}")` }),
+      h('div', { class: 'title-bg-layer title-bg-player', style: `background-image: url("${dataUrl('media/menu/credits/bg.jpg')}")` }),
       h('div', { class: 'title-bg-sweep' }),
       h('div', { class: 'title-bg-shade' }),
     ),

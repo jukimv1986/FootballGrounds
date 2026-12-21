@@ -34,7 +34,7 @@ export { SaveConfiguration, LoadConfiguration } from './ui/config';
 /** images the first screens show; loaded into the browser cache before the title appears */
 const MENU_IMAGES = [
   'media/menu/backgrounds/megabackground01.jpg',
-  'media/menu/credits/bg.png',
+  'media/menu/credits/bg.jpg',
   'media/menu/main/title01.png',
 ];
 

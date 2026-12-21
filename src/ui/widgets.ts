@@ -51,7 +51,7 @@ export function screenFrame(o: ScreenFrameOptions): HTMLElement {
 
 const BACKGROUNDS = {
   city: 'media/menu/backgrounds/megabackground01.jpg',
-  stadium: 'media/menu/credits/bg.png',
+  stadium: 'media/menu/credits/bg.jpg',
   plain: '',
 };
 

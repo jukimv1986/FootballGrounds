@@ -48,6 +48,11 @@ function nowMs(): number {
 export class WebAudioBackend {
   protected ctx: AudioContext | null = null;
   protected master: GainNode | null = null;
+
+  /** NEW: the master output (game volume applied), for procedural sounds of match add-ons (null without audio) */
+  GetOutput(): AudioNode | null {
+    return this.master;
+  }
   protected config: Properties | (() => Properties) | null;
   protected decoded = new Map<string, AudioBuffer>();
   protected decoding = new Map<string, Promise<AudioBuffer | null>>();

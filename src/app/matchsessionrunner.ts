@@ -10,6 +10,8 @@
 //   ... StartMatchSession({ homeTeamDatabaseID, awayTeamDatabaseID, sides: [...] })
 
 import { WebAudioBackend } from '../engine/audio/webaudio';
+import { CreateMatchAddons, ForEachAddon } from './matchaddons';
+import type { MatchAddon } from './matchaddonregistry';
 import { FileSystem } from '../engine/managers/filesystem';
 import { ResourceManagerPool } from '../engine/managers/resourcemanagerpool';
 import type { Camera } from '../engine/scene/objects/camera';
@@ -167,6 +169,8 @@ class MatchSession {
   protected loop: GameLoop | null = null;
   protected stats: MatchStatsCollector | null = null;
   protected replay: ReplayDirector | null = null;
+  /** NEW: optional features running alongside the match (src/app/addons) */
+  protected addons: MatchAddon[] = [];
   protected matchData: MatchData | null = null;
   protected fullTimeAt_ms: number | null = null;
   protected ending = false;
@@ -254,12 +258,23 @@ class MatchSession {
     this.stats = new MatchStatsCollector(statsView, {
       onEvent: (event) => {
         if (event.type === 'halftime') this.overlay?.Toast('Half time', { kind: 'info' });
+        ForEachAddon(this.addons, (a) => a.OnEvent?.(event));
       },
     });
 
     this.replay = new ReplayDirector(match);
 
     if (this.audio) await this.audio.PrepareScene(GetScene3D());
+    const audioContext = this.audio?.GetContext() ?? null;
+    const audioOutput = this.audio?.GetOutput() ?? null;
+    this.addons = CreateMatchAddons({
+      match,
+      options,
+      overlayRoot: this.overlay?.GetRoot() ?? null,
+      audio: audioContext && audioOutput ? { context: audioContext, output: audioOutput } : null,
+      PlayerName: (id) => this.stats?.GetPlayerName(id) ?? '',
+      Toast: (message, toastOptions) => this.overlay?.Toast(message, toastOptions),
+    });
     this.Progress(1);
 
     // go
@@ -319,6 +334,7 @@ class MatchSession {
   protected OnStep(): void {
     this.stats?.Step();
     this.replay?.Step();
+    if (this.addons.length > 0) ForEachAddon(this.addons, (a) => a.OnStep?.());
     const match = this.Match();
     if (!match || this.ending) return;
     if (this.fullTimeAt_ms === null) {
@@ -337,10 +353,12 @@ class MatchSession {
     this.runtime.renderer.Render(GetScene3D(), match.GetCamera());
     this.audio?.Update(GetScene3D());
     this.overlay?.Frame();
+    if (this.addons.length > 0) ForEachAddon(this.addons, (a) => a.OnFrame?.());
     this.runtime.onFrame?.(info);
   }
 
   protected OnPause(paused: boolean): void {
+    ForEachAddon(this.addons, (a) => a.OnPause?.(paused));
     // opening the pause menu ends a running goal replay first
     if (paused) this.replay?.Stop();
     const match = this.Match();
@@ -433,6 +451,8 @@ class MatchSession {
   protected Cleanup(): void {
     this.loop?.Stop();
     this.loop = null;
+    ForEachAddon(this.addons, (a) => a.Dispose?.());
+    this.addons = [];
     this.audio?.StopAll();
     this.audio?.Reset();
     if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);

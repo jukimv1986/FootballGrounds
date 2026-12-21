@@ -16,7 +16,7 @@ import { createSeason, isInternationalWeek, seasonCalendar } from './competition
 import { checkImprovedContract, checkProContract, checkRenewal, clubValuation, loanCheck, transferInterest } from './contracts';
 import { SLOT_NAMES, ageAt, dayOf, formatDate, type Slot, weekday, ymd } from './dates';
 import { rollEvents } from './events';
-import { createFootballer, refreshMarketValue, statsCopy, userAge, type CreatorInput } from './footballer';
+import { createFootballer, creatorInputOf, refreshMarketValue, statsCopy, userAge, type CreatorInput } from './footballer';
 import { dailyHealth, rehabProgress, startUserInjury } from './health';
 import { city, club, coachOf, fixture, fixturesOn, invalidateIndex } from './index';
 import { bumpAffinity, commuteEnergy, dailyLife, defaultPlan, doActivity, initFamily, monthlyFinances, planned, pruneOverrides, refreshClubPeople, sleep, userIsStudent, weeklyFinances } from './life';
@@ -33,7 +33,7 @@ import { clubSessionFor, dailyDevelopment, trainSession } from './training';
 import { generateWorld, generateYouthSquad } from './world';
 import { trainingDef, INTENSITY_NAMES, type TrainingKey } from './data/lifestyle';
 import type { MatchOutcome } from './matchsim';
-import type { CareerState, Contract, Fixture, MatchReport } from './types';
+import type { CareerChallenge, CareerState, Contract, Fixture, MatchReport } from './types';
 
 export const SAVE_VERSION = 1;
 
@@ -62,6 +62,8 @@ export interface NewCareerOptions {
   startSeason?: number;
   /** city his family lives in (defaults to the academy's city) */
   hometown?: number;
+  /** started from a "can you beat my career?" link (see challenge.ts) */
+  challenge?: CareerChallenge;
 }
 
 export function makeCareerId(seed: number): string {
@@ -146,7 +148,9 @@ export function newCareer(input: CreatorInput, opts: NewCareerOptions): CareerSt
     continentalQualified: [],
     timeline: [],
     milestones: {},
+    origin: { input: creatorInputOf({ ...input, clubId: academy.id }), hometown },
   };
+  if (opts.challenge) state.challenge = { name: opts.challenge.name, summary: opts.challenge.summary ? { ...opts.challenge.summary } : null };
   if (state.life.housing.kind === 'family') state.life.district = 0;
   generateYouthSquad(state.world, rng, academy, day, startSeason);
   invalidateIndex(state);

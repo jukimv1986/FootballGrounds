@@ -1,5 +1,6 @@
 // Season review: final position and table, your season line per competition, rating progress,
-// trophies and awards, and what happened around the world.
+// trophies and awards, and what happened around the world. The season can be shared as a career
+// card or as a "can you beat my career?" challenge link.
 
 import { h } from '../../../ui/dom';
 import type { Screen } from '../../../ui/router';
@@ -9,7 +10,9 @@ import { avgRating } from '../../core/players';
 import { ordinal } from '../../core/season';
 import type { StatLine } from '../../core/types';
 import type { CareerApp } from '../app';
+import { describeSummary, summaryOf } from '../../core/challenge';
 import { card, emptyState, ovrBadge, pill, table } from '../components';
+import { shareActions } from '../sharing';
 
 export function createSeasonReviewScreen(app: CareerApp, season: number): Screen {
   const s = app.state;
@@ -46,7 +49,18 @@ export function createSeasonReviewScreen(app: CareerApp, season: number): Screen
             ])
           : null,
       ),
-      h('div', { class: 'cc-screen-actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => app.show(), 'data-nav-default': true }, h('span', {}, `On to ${seasonLabel(season + 1)}`))),
+      s.challenge?.summary
+        ? h(
+            'p',
+            { class: 'cc-challenge-progress' },
+            h('strong', {}, `Challenge · ${s.challenge.name}: `),
+            describeSummary(s.challenge.summary, { position: s.user.pos }),
+            h('br', {}),
+            h('strong', {}, 'You so far: '),
+            describeSummary({ ...summaryOf(s), retired: false }, { position: s.user.pos }),
+          )
+        : null,
+      h('div', { class: 'cc-screen-actions' }, ...(rec ? shareActions(app, 'season', season) : []), h('button', { class: 'btn btn--primary', type: 'button', onclick: () => app.show(), 'data-nav-default': true }, h('span', {}, `On to ${seasonLabel(season + 1)}`))),
     ),
   );
   return screen;

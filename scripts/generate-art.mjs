@@ -1,8 +1,10 @@
 // Renders Football Career's own artwork (stadium ad boards, broadcast/scoreboard marks, menu
-// backgrounds, the match ball texture, input-device pictures) into public/data/media/.
+// backgrounds, the match ball texture, input-device pictures) into public/data/media/, and the
+// link preview picture (Open Graph / Twitter card) into public/og-image.jpg.
 //
 //   npm run art                      # render everything
 //   npm run art -- adboards title01  # only assets whose output path contains one of the words
+//   npm run art -- og-image          # only the link preview picture
 //   npm run art -- --out /tmp/art    # write into another folder (same relative paths) to preview
 //
 // Each asset is an HTML/SVG/canvas page rendered by headless Chromium (Playwright) and
@@ -12,14 +14,16 @@
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { FONT_CSS, MEDIA, PAGE_HELPERS } from './art/common.mjs';
+import { FONT_CSS, MEDIA, PAGE_HELPERS, PUBLIC } from './art/common.mjs';
 import { adboards } from './art/adboards.mjs';
 import { marks } from './art/marks.mjs';
 import { scenes } from './art/scenes.mjs';
+import { social } from './art/social.mjs';
 
 /**
  * @typedef {object} Asset
- * @property {string} path      output path relative to public/data/media/
+ * @property {string} path      output path relative to public/data/media/ (or public/, see root)
+ * @property {'media'|'public'} [root] 'public' for files served from the site root (default media)
  * @property {number} width
  * @property {number} height
  * @property {'png'|'jpeg'} [format]  default png
@@ -31,7 +35,7 @@ import { scenes } from './art/scenes.mjs';
  */
 
 /** @type {Asset[]} */
-const assets = [...adboards, ...marks, ...scenes];
+const assets = [...adboards, ...marks, ...scenes, ...social];
 
 const args = process.argv.slice(2);
 let outRoot = MEDIA;
@@ -99,7 +103,8 @@ try {
       clip: { x: 0, y: 0, width: a.width, height: a.height },
       omitBackground: !!a.transparent,
     });
-    const out = join(outRoot, a.path);
+    // --out keeps the relative paths; otherwise public assets go to the site root
+    const out = join(outRoot !== MEDIA ? outRoot : a.root === 'public' ? PUBLIC : MEDIA, a.path);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, buf);
     await page.close();

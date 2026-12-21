@@ -19,12 +19,14 @@ export interface QualitySettings {
   staticShadows: boolean;
   /** NEW: player model tessellation (1 = original low-poly mesh, 2 = 4x, 3 = 9x triangles; see SetPlayerModelDetail) */
   playerModelDetail: number;
+  /** NEW: frame rate cap for 90-240 Hz displays (battery and heat on phones; see src/game/framepacer.ts), 0 = none */
+  frameRateCap: number;
 }
 
 export const QUALITY_PRESETS: Readonly<Record<RenderQuality, Readonly<QualitySettings>>> = {
-  low: { maxPixelRatio: 1, antialias: false, shadows: true, shadowMapSize: 1024, shadowRadius: 1, anisotropy: 2, staticShadows: true, playerModelDetail: 1 },
-  medium: { maxPixelRatio: 1.5, antialias: true, shadows: true, shadowMapSize: 2048, shadowRadius: 1.5, anisotropy: 4, staticShadows: true, playerModelDetail: 2 },
-  high: { maxPixelRatio: 2, antialias: true, shadows: true, shadowMapSize: 4096, shadowRadius: 2, anisotropy: 16, staticShadows: true, playerModelDetail: 3 },
+  low: { maxPixelRatio: 1, antialias: false, shadows: true, shadowMapSize: 1024, shadowRadius: 1, anisotropy: 2, staticShadows: true, playerModelDetail: 1, frameRateCap: 60 },
+  medium: { maxPixelRatio: 1.5, antialias: true, shadows: true, shadowMapSize: 2048, shadowRadius: 1.5, anisotropy: 4, staticShadows: true, playerModelDetail: 2, frameRateCap: 60 },
+  high: { maxPixelRatio: 2, antialias: true, shadows: true, shadowMapSize: 4096, shadowRadius: 2, anisotropy: 16, staticShadows: true, playerModelDetail: 3, frameRateCap: 0 },
 };
 
 /** rough guess of a sensible default: phones/tablets and small machines get 'low', the rest 'high' */

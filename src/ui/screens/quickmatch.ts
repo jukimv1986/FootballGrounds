@@ -1,10 +1,14 @@
 // Quick match: team + kit selection (C++ menu/startmatch/teamselect), then controller setup
 // (menu/controllerselect), match options (menu/startmatch/matchoptions), the loading screen
 // (menu/startmatch/loadingmatch) and a full-time result screen.
+//
+// NEW: the first quick match offers in-match control tips (src/ui/tutorial.ts); the How to play
+// screen (./howtoplay.ts) launches a practice match with the tips through launchQuickMatch too.
 
-import { HasMatchSessionRunner, StartMatchSession, type MatchResult } from '../../app/matchsession';
-import { GetConfiguration, GetDB } from '../../game/globals';
+import { HasMatchSessionRunner, StartMatchSession, type MatchResult, type MatchSessionOptions } from '../../app/matchsession';
+import { GetConfiguration, GetControllers, GetDB } from '../../game/globals';
 import { _default_Difficulty, _default_MatchDuration } from '../../game/gamedefines';
+import { e_ButtonFunction } from '../../game/hid/ihidevice';
 import type { SideSelection } from '../../game/menu/menutask';
 import { GetConfigUnit, SaveConfiguration } from '../config';
 import { h } from '../dom';
@@ -19,6 +23,8 @@ import { createMatchOptionsScreen } from './matchoptions';
 import { createResultScreen } from './result';
 import { showTitleScreen } from './title';
 import { IsAssetsUpdatedError, showGameUpdated } from '../update';
+import { DeclineTutorial, FirstHuman, LabelsFor, ShouldOfferTutorial, WithTutorial, type TutorialSource } from '../tutorial';
+import '../howtoplay.css';
 
 export interface QuickMatchSetup {
   homeTeamID: number;
@@ -303,36 +309,106 @@ function engineUnavailable(): void {
   });
 }
 
+// ----- NEW: control tips for the first match
+
+type TipsChoice = 'tips' | 'no' | 'cancel';
+
+/** "Play with tips?" before the first quick match (Escape / outside click: back to the options) */
+function offerTutorial(setup: QuickMatchSetup): Promise<TipsChoice> {
+  const human = FirstHuman(setup.sides);
+  const labels = LabelsFor(human ? GetControllers()[human.controllerID] : null);
+  const what = labels.kind === 'touch' ? 'the touch buttons' : labels.kind === 'gamepad' ? 'the gamepad buttons' : 'the keys';
+  const sample = (f: e_ButtonFunction, name: string) => {
+    const l = labels.Button(f);
+    return h('span', { class: 'tips-offer-control' }, h('kbd', { class: `tut-key ${l.className}` }, l.text), name);
+  };
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = (choice: TipsChoice) => {
+      if (settled) return;
+      settled = true;
+      resolve(choice);
+    };
+    showModal({
+      kicker: 'First match',
+      title: 'Play with control tips?',
+      icon: 'info',
+      className: 'tips-offer',
+      body: [
+        h('p', {}, `Short tips show ${what} for each move while you play, and move on as soon as you have done it.`),
+        h(
+          'div',
+          { class: 'tips-offer-controls', 'aria-hidden': 'true' },
+          sample(e_ButtonFunction.e_ButtonFunction_ShortPass, 'Pass'),
+          sample(e_ButtonFunction.e_ButtonFunction_Shot, 'Shoot'),
+          sample(e_ButtonFunction.e_ButtonFunction_Sprint, 'Sprint'),
+        ),
+        h('p', { class: 'muted small' }, 'Skip them any time. How to play on the main menu has them too.'),
+      ],
+      actions: [
+        { label: 'Play with tips', kind: 'primary', onClick: () => settle('tips') },
+        { label: 'No thanks', kind: 'ghost', onClick: () => settle('no') },
+      ],
+      onDismiss: () => settle('cancel'),
+    });
+  });
+}
+
+/** how a quick match is launched (default: a normal friendly) */
+export interface QuickMatchLaunch {
+  /** in-match control tips (skips the first-match offer) */
+  tutorial?: TutorialSource;
+  /** the How to play practice match: own captions, teams not remembered, "Practice again" */
+  practice?: boolean;
+}
+
+const PRACTICE_TIPS = [
+  'Do what the tip card above the radar says: it moves on as soon as you have done it.',
+  'Attacking tips come when your team has the ball, defending tips when the opponents have it.',
+  'Your player is the one with the coloured name tag. Pass to put a teammate in control.',
+  'Tips can be skipped any time with the Skip button on the card.',
+];
+
 /** starts the match session with a loading screen; shows the result screen afterwards */
-export async function launchQuickMatch(setup: QuickMatchSetup): Promise<void> {
-  rememberTeams(setup);
+export async function launchQuickMatch(setup: QuickMatchSetup, mode: QuickMatchLaunch = {}): Promise<void> {
+  if (!mode.practice) rememberTeams(setup);
   if (!HasMatchSessionRunner()) {
     engineUnavailable();
     return;
   }
+  let tutorial = mode.tutorial;
+  if (!tutorial && !mode.practice && FirstHuman(setup.sides) && ShouldOfferTutorial()) {
+    const choice = await offerTutorial(setup);
+    if (choice === 'cancel') return;
+    if (choice === 'tips') tutorial = 'first_match';
+    else DeclineTutorial();
+  }
   const home = getTeamInfo(setup.homeTeamID);
   const away = getTeamInfo(setup.awayTeamID);
-  const title = `Quick match · ${describeSides(setup.sides)}`;
-  const loading = createLoadingScreen({ title: 'Quick match', subtitle: 'Friendly', home, away });
+  const title = mode.practice ? 'Practice match · with tips' : `Quick match · ${describeSides(setup.sides)}`;
+  const loading = mode.practice
+    ? createLoadingScreen({ title: 'Practice match', subtitle: 'How to play', home, away, tips: PRACTICE_TIPS })
+    : createLoadingScreen({ title: 'Quick match', subtitle: tutorial ? 'Friendly · with tips' : 'Friendly', home, away });
   pushScreen(loading);
 
+  const options: MatchSessionOptions = {
+    homeTeamDatabaseID: setup.homeTeamID,
+    awayTeamDatabaseID: setup.awayTeamID,
+    homeKit: setup.homeKit,
+    awayKit: setup.awayKit,
+    sides: setup.sides.map((s) => ({ ...s })),
+    matchDuration: setup.matchDuration,
+    difficulty: setup.difficulty,
+    title,
+    onLoadProgress: (fraction) => {
+      loading.setProgress(fraction);
+      // the match is on screen now: hide the menu layer until the session resolves
+      if (fraction >= 1) setMenuLayerVisible(false);
+    },
+  };
   let result: MatchResult;
   try {
-    result = await StartMatchSession({
-      homeTeamDatabaseID: setup.homeTeamID,
-      awayTeamDatabaseID: setup.awayTeamID,
-      homeKit: setup.homeKit,
-      awayKit: setup.awayKit,
-      sides: setup.sides.map((s) => ({ ...s })),
-      matchDuration: setup.matchDuration,
-      difficulty: setup.difficulty,
-      title,
-      onLoadProgress: (fraction) => {
-        loading.setProgress(fraction);
-        // the match is on screen now: hide the menu layer until the session resolves
-        if (fraction >= 1) setMenuLayerVisible(false);
-      },
-    });
+    result = await StartMatchSession(tutorial ? WithTutorial(options, tutorial) : options);
   } catch (e) {
     setMenuLayerVisible(true);
     back(); // leave the loading screen
@@ -349,6 +425,24 @@ export async function launchQuickMatch(setup: QuickMatchSetup): Promise<void> {
     return;
   }
   setMenuLayerVisible(true);
+
+  if (mode.practice) {
+    showScreen(
+      createResultScreen({
+        kicker: 'Practice match',
+        home,
+        away,
+        result,
+        actions: [
+          { label: 'Quick match', kind: 'primary', icon: 'ball', onClick: () => (showTitleScreen(), openQuickMatch()) },
+          { label: 'Practice again', icon: 'refresh', onClick: () => (showTitleScreen(), void launchQuickMatch(setup, mode)) },
+          { label: 'Main menu', icon: 'home', onClick: () => showTitleScreen() },
+        ],
+        onBack: () => showTitleScreen(),
+      }),
+    );
+    return;
+  }
 
   showScreen(
     createResultScreen({

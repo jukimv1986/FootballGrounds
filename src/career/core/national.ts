@@ -103,7 +103,10 @@ export function evaluateCallUp(state: CareerState, rng: Rng): NationalLevel {
   const age = userAge(state);
   // retired from international football (international_retirement event)
   if (state.events.flags.intlRetired && age >= 21) return 'none';
-  const ovr = userOvr(f) + (f.form - 55) / 12 + f.rep.national / 25 + rng.gauss(0, 1.2);
+  // national-team politics (national_politics event): speaking out costs, a clear-the-air talk helps
+  const flags = state.events.flags;
+  const politics = (state.day - (flags.nationalSnub ?? -9999) < 200 ? -2.5 : 0) + (state.day - (flags.nationalNod ?? -9999) < 150 ? 1 : 0);
+  const ovr = userOvr(f) + (f.form - 55) / 12 + f.rep.national / 25 + politics + rng.gauss(0, 1.2);
   // senior: beat the 23rd best of his nationality
   const pool = nationalPool(state, f.nat);
   const seniorId = nationalTeamOf(state, f.nat, 'senior');

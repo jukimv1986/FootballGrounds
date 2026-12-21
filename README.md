@@ -32,6 +32,10 @@ folder.) `npm run build` produces a static site in `dist/` that can be hosted an
   with streaks and a shareable result.
 - **Quick match**: pick two clubs, kits and controllers and play a match.
 - **Goal clips**: every goal replay is saved as a short video you can share.
+- **How to play**: tips during your first match (or any time from the title screen) teach the
+  controls with your own keys, pad buttons or touch buttons, plus an easy practice match.
+- **Match atmosphere**: a crowd that reacts to the game and commentary captions; spoken
+  commentary can be switched on in Settings → Audio.
 - **Settings**: graphics quality, audio, camera, gameplay and key bindings.
 
 After the first visit the game loads from the browser's cache and also works offline.

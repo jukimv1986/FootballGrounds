@@ -76,6 +76,11 @@ export class MatchOverlay {
     this.callbacks = callbacks;
   }
 
+  /** NEW: the overlay element (for match add-ons' on-screen UI); null when not mounted */
+  GetRoot(): HTMLElement | null {
+    return this.root;
+  }
+
   Mount(parent: HTMLElement = document.body): void {
     if (this.root) return;
     this.toasts = h('div', { class: 'mo-toasts', 'aria-live': 'polite' });

@@ -5,11 +5,18 @@
 // card is appended after the replay. The finished clips of the current match live in a small
 // in-memory store (max MAX_CLIPS) that the result / report screens read.
 //
+// Sound: when the match has audio (src/app/addons/clipaudio.ts), the game's master output is
+// tapped into the recording too (src/app/clipsound.ts: crowd, reactions, ball, whistles, with a
+// roar at the goal moment), in a format with an audio codec (AAC or Opus); without audio, or when
+// the browser cannot record sound, the clip is video only. The recorder starts once both tracks
+// exist, so picture and sound start together.
+//
 // Cost: nothing outside replays (ClipFrameRendered() is a null check); while recording, one
 // drawImage of the frame plus a few small overlay sprites per rendered frame. Browsers without
 // MediaRecorder / captureStream simply produce no clips.
 
 import { track } from '../ui/analytics';
+import { ClipSound, GetClipAudioSource } from './clipsound';
 
 // ----- clip data
 
@@ -46,6 +53,12 @@ export interface GoalClip {
   info: GoalClipInfo;
   /** small JPEG data URL (null if the canvas could not be read) */
   thumbnail: string | null;
+  /** the clip has a sound track */
+  audio: boolean;
+  /** NEW: when the goal moment is on screen (ms from the start of the video; unknown: omitted) */
+  goal_ms?: number;
+  /** NEW: when the end card starts (ms from the start of the video; unknown: omitted) */
+  outro_ms?: number;
 }
 
 // ----- pure helpers (unit tested)
@@ -59,6 +72,39 @@ export const CLIP_MIME_CANDIDATES: readonly string[] = [
   'video/webm;codecs=vp8',
   'video/webm',
 ];
+
+/**
+ * formats with sound, best first: MP4 with AAC (plays and shares everywhere), MP4 with Opus
+ * (Chromium builds without an AAC encoder), plain MP4 (Safari records H.264 + AAC), then WebM with
+ * Opus (Firefox). A plain container records whatever tracks the stream has.
+ */
+export const CLIP_AV_MIME_CANDIDATES: readonly string[] = [
+  'video/mp4;codecs=avc1,mp4a.40.2',
+  'video/mp4;codecs=avc1,opus',
+  'video/mp4',
+  'video/webm;codecs=vp9,opus',
+  'video/webm;codecs=vp8,opus',
+  'video/webm',
+];
+
+export interface ClipFormat {
+  mimeType: string;
+  /** the format records the audio track too */
+  audio: boolean;
+}
+
+/**
+ * The recording format: with sound when wanted and possible, else video only (null: the browser
+ * cannot record at all).
+ */
+export function PickClipFormat(isTypeSupported: (type: string) => boolean, withAudio: boolean): ClipFormat | null {
+  if (withAudio) {
+    const av = PickClipMimeType(isTypeSupported, CLIP_AV_MIME_CANDIDATES);
+    if (av) return { mimeType: av, audio: true };
+  }
+  const video = PickClipMimeType(isTypeSupported);
+  return video ? { mimeType: video, audio: false } : null;
+}
 
 /** the first candidate the browser can record (null: none) */
 export function PickClipMimeType(isTypeSupported: (type: string) => boolean, candidates: readonly string[] = CLIP_MIME_CANDIDATES): string | null {
@@ -103,8 +149,9 @@ export function ClipBitrate(width: number, height: number, fps = 30): number {
   return Math.round(Math.min(5_000_000, Math.max(1_500_000, width * height * fps * 0.15)));
 }
 
-export function ClipFileName(clip: Pick<GoalClip, 'extension'>): string {
-  return `football-career-goal.${clip.extension}`;
+/** "football-career-goal.mp4", or "football-career-goal-vertical.mp4" for the 9:16 version */
+export function ClipFileName(clip: Pick<GoalClip, 'extension'>, vertical = false): string {
+  return `football-career-goal${vertical ? '-vertical' : ''}.${clip.extension}`;
 }
 
 /** "Smith 23'" / "Own goal 81'" / "Goal" */
@@ -207,55 +254,75 @@ export function OnGoalClipsChanged(listener: () => void): () => void {
 
 // ----- recording (browser only)
 
-const CLIP_FPS = 30;
+export const CLIP_FPS = 30;
 /** replays skipped before the goal (or right after it) are not kept */
 const MIN_REPLAY_MS = 1500;
 const MIN_AFTER_GOAL_MS = 600;
 /** end card after the replay: fade in, then hold */
-const OUTRO_FADE_MS = 280;
-const OUTRO_MS = 1400;
-const FONT_DISPLAY = "'Alegreya Sans SC', 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif";
-const FONT_TEXT = "'Alegreya Sans', 'Segoe UI', system-ui, sans-serif";
+export const OUTRO_FADE_MS = 280;
+export const OUTRO_MS = 1400;
+/** audio bitrate of the clips with sound */
+export const CLIP_AUDIO_BITRATE = 128_000;
+export const FONT_DISPLAY = "'Alegreya Sans SC', 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif";
+export const FONT_TEXT = "'Alegreya Sans', 'Segoe UI', system-ui, sans-serif";
 /** lining figures for the score (the Alegreya digits are old-style) */
-const FONT_DIGITS = "'Segoe UI', Roboto, 'Helvetica Neue', Arial, system-ui, sans-serif";
-const ACCENT = '#3ddc84';
-const ACCENT_INK = '#062414';
-const GOLD = '#f2c14e';
+export const FONT_DIGITS = "'Segoe UI', Roboto, 'Helvetica Neue', Arial, system-ui, sans-serif";
+export const ACCENT = '#3ddc84';
+export const ACCENT_INK = '#062414';
+export const GOLD = '#f2c14e';
 
 let supportedMime: string | null | undefined;
+let supportedAVMime: string | null | undefined;
+
+function CanRecordCanvas(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    typeof MediaRecorder !== 'undefined' &&
+    typeof MediaRecorder.isTypeSupported === 'function' &&
+    typeof HTMLCanvasElement !== 'undefined' &&
+    typeof HTMLCanvasElement.prototype.captureStream === 'function'
+  );
+}
 
 /** the recording format this browser supports (null: no clips) */
 export function SupportedClipMimeType(): string | null {
   if (supportedMime !== undefined) return supportedMime;
   supportedMime = null;
   try {
-    if (
-      typeof document !== 'undefined' &&
-      typeof MediaRecorder !== 'undefined' &&
-      typeof MediaRecorder.isTypeSupported === 'function' &&
-      typeof HTMLCanvasElement !== 'undefined' &&
-      typeof HTMLCanvasElement.prototype.captureStream === 'function'
-    ) {
-      supportedMime = PickClipMimeType((t) => MediaRecorder.isTypeSupported(t));
-    }
+    if (CanRecordCanvas()) supportedMime = PickClipMimeType((t) => MediaRecorder.isTypeSupported(t));
   } catch {
     supportedMime = null;
   }
   return supportedMime;
 }
 
+/** the recording format with sound this browser supports (null: clips are video only) */
+export function SupportedClipAVMimeType(): string | null {
+  if (supportedAVMime !== undefined) return supportedAVMime;
+  supportedAVMime = null;
+  try {
+    if (CanRecordCanvas() && typeof MediaStream !== 'undefined') {
+      const format = PickClipFormat((t) => MediaRecorder.isTypeSupported(t), true);
+      supportedAVMime = format?.audio ? format.mimeType : null;
+    }
+  } catch {
+    supportedAVMime = null;
+  }
+  return supportedAVMime;
+}
+
 export function ClipRecordingSupported(): boolean {
   return SupportedClipMimeType() !== null;
 }
 
-function MakeCanvas(width: number, height: number): HTMLCanvasElement {
+export function MakeCanvas(width: number, height: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.ceil(width));
   c.height = Math.max(1, Math.ceil(height));
   return c;
 }
 
-function RoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+export function RoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -266,7 +333,7 @@ function RoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** letter-spaced text (canvas letterSpacing is not everywhere yet); returns the width */
-function SpacedText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, spacing: number, draw = true): number {
+export function SpacedText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, spacing: number, draw = true): number {
   let cx = x;
   for (const ch of text) {
     if (draw) ctx.fillText(ch, cx, y);
@@ -275,14 +342,20 @@ function SpacedText(ctx: CanvasRenderingContext2D, text: string, x: number, y: n
   return cx - x - (text.length > 0 ? spacing : 0);
 }
 
+/** the game's public host for the end cards ('' on localhost / file URLs) */
+export function ClipHost(): string {
+  const host = typeof location !== 'undefined' ? location.host : '';
+  return host && !/^(localhost|127\.|\[?::1|0\.0\.0\.0)/.test(host) ? host : '';
+}
+
 /** a pre-rendered overlay element; `pad` is the transparent border kept for its drop shadow */
-interface Sprite {
+export interface Sprite {
   canvas: HTMLCanvasElement;
   pad: number;
 }
 
 /** pre-rendered overlay sprites (drawn once per clip, blitted every frame) */
-class ClipOverlay {
+export class ClipOverlay {
   readonly u: number;
   scorebug: Sprite;
   readonly wordmark: Sprite;
@@ -297,8 +370,10 @@ class ClipOverlay {
     protected info: GoalClipInfo,
     /** team crests (used once loaded) */
     protected logos: (HTMLImageElement | null)[] = [null, null],
+    /** size unit (1 = sized for a 720p frame); default from the frame size */
+    u?: number,
   ) {
-    this.u = Math.min(width, height) / 720;
+    this.u = u ?? Math.min(width, height) / 720;
     this.margin = Math.round(26 * this.u);
     this.scorebug = this.BuildScorebug();
     this.wordmark = this.BuildWordmark(1);
@@ -327,7 +402,7 @@ class ClipOverlay {
     this.scorebug = this.BuildScorebug(true);
   }
 
-  protected BuildScorebug(withLogos = true): Sprite {
+  BuildScorebug(withLogos = true): Sprite {
     const u = this.u;
     const info = this.info;
     const h = Math.round(44 * u);
@@ -511,8 +586,8 @@ class ClipOverlay {
     ctx.font = `800 ${Math.round(26 * u)}px ${FONT_TEXT}`;
     ctx.fillStyle = '#eef4ef';
     ctx.fillText('Play free in your browser', w / 2, below + 22 * u);
-    const host = typeof location !== 'undefined' ? location.host : '';
-    if (host && !/^(localhost|127\.|\[?::1|0\.0\.0\.0)/.test(host)) {
+    const host = ClipHost();
+    if (host) {
       ctx.font = `800 ${Math.round(22 * u)}px ${FONT_DISPLAY}`;
       ctx.fillStyle = ACCENT;
       ctx.fillText(host, w / 2, below + 58 * u);
@@ -550,11 +625,18 @@ export class GoalClipRecorder {
   protected framesSeen = 0;
   protected timer: ReturnType<typeof setTimeout> | null = null;
   protected logos: (HTMLImageElement | null)[];
+  /** NEW: the clip's sound (null: video only) */
+  protected sound: ClipSound | null = null;
+  /** the recording includes the sound track */
+  protected withAudio = false;
 
   constructor(
     readonly info: GoalClipInfo,
     protected mimeType: string,
+    /** NEW: format with sound and the clip's sound (both or neither) */
+    protected av: { mimeType: string; sound: ClipSound } | null = null,
   ) {
+    this.sound = av?.sound ?? null;
     this.done = new Promise((resolve) => (this.resolveDone = resolve));
     // the crests are usually cached (the scoreboard shows them): they join the overlay once decoded
     this.logos = [info.homeLogo, info.awayLogo].map((url) => {
@@ -582,6 +664,8 @@ export class GoalClipRecorder {
     if (this.goalAt >= 0) return;
     this.goalAt = performance.now();
     this.wantThumbnail = true;
+    // NEW: the crowd roars in the clip
+    if (this.state === 'recording' && this.withAudio) this.sound?.MarkGoal();
   }
 
   /** copies the frame that was just rendered (call right after rendering, same task) */
@@ -623,6 +707,8 @@ export class GoalClipRecorder {
     if (!this.thumbnail) this.TakeThumbnail();
     this.state = 'outro';
     if (active === this) active = null;
+    // NEW: the sound fades out under the end card (the match resumes meanwhile)
+    if (this.withAudio) this.sound?.FadeOut((OUTRO_MS - 150) / 1000);
     try {
       this.PlayOutro();
     } catch (e) {
@@ -637,6 +723,44 @@ export class GoalClipRecorder {
     this.keep = false;
     if (this.recorder && this.recorder.state !== 'inactive') this.StopRecorder();
     else this.Complete(null);
+  }
+
+  /** NEW: a started MediaRecorder for the stream (with the sound track when possible), or throws */
+  protected StartRecorder(video: MediaStream, width: number, height: number): MediaRecorder {
+    const videoBitsPerSecond = ClipBitrate(width, height, CLIP_FPS);
+    const track = this.av ? this.av.sound.Start() : null;
+    if (this.av && track) {
+      // both tracks exist before the recorder starts: picture and sound start together
+      try {
+        const stream = new MediaStream([...video.getVideoTracks(), track]);
+        const recorder = new MediaRecorder(stream, { mimeType: this.av.mimeType, videoBitsPerSecond, audioBitsPerSecond: CLIP_AUDIO_BITRATE });
+        this.Listen(recorder);
+        recorder.start();
+        this.withAudio = true;
+        return recorder;
+      } catch (e) {
+        console.warn('goal clip: recording with sound failed, video only', e);
+      }
+    }
+    this.sound?.Dispose();
+    this.sound = null;
+    this.withAudio = false;
+    const recorder = new MediaRecorder(video, { mimeType: this.mimeType, videoBitsPerSecond });
+    this.Listen(recorder);
+    recorder.start();
+    return recorder;
+  }
+
+  protected Listen(recorder: MediaRecorder): void {
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) this.chunks.push(e.data);
+    };
+    recorder.onstop = () => this.OnStopped();
+    recorder.onerror = (e) => {
+      console.warn('goal clip: recorder error', e);
+      this.keep = false;
+      this.Complete(null);
+    };
   }
 
   protected Begin(source: HTMLCanvasElement): boolean {
@@ -654,19 +778,10 @@ export class GoalClipRecorder {
       this.ctx = ctx;
       this.overlay = new ClipOverlay(width, height, this.info, this.logos);
       this.stream = canvas.captureStream(CLIP_FPS);
-      this.recorder = new MediaRecorder(this.stream, { mimeType: this.mimeType, videoBitsPerSecond: ClipBitrate(width, height, CLIP_FPS) });
-      this.recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) this.chunks.push(e.data);
-      };
-      this.recorder.onstop = () => this.OnStopped();
-      this.recorder.onerror = (e) => {
-        console.warn('goal clip: recorder error', e);
-        this.keep = false;
-        this.Complete(null);
-      };
-      this.recorder.start();
+      this.recorder = this.StartRecorder(this.stream, width, height);
       this.state = 'recording';
       this.firstFrameAt = performance.now();
+      if (this.goalAt >= 0 && this.withAudio) this.sound?.MarkGoal();
       return true;
     } catch (e) {
       console.warn('goal clip: recording unavailable', e);
@@ -764,6 +879,9 @@ export class GoalClipRecorder {
       height: this.canvas?.height ?? 0,
       info: this.info,
       thumbnail: this.thumbnail,
+      audio: this.withAudio,
+      goal_ms: Math.max(0, Math.round(this.goalAt - this.firstFrameAt)),
+      outro_ms: Math.round(this.replayDuration_ms),
     });
   }
 
@@ -774,6 +892,8 @@ export class GoalClipRecorder {
     this.timer = null;
     for (const track of this.stream?.getTracks() ?? []) track.stop();
     this.stream = null;
+    this.sound?.Dispose();
+    this.sound = null;
     this.canvas?.remove();
     this.canvas = null;
     this.ctx = null;
@@ -794,6 +914,20 @@ export function ClipFrameRendered(canvas: HTMLCanvasElement): void {
   if (active !== null) active.Frame(canvas);
 }
 
+/** NEW: the clip's sound and the format to record it in (null: video only) */
+function ClipAudioFor(info: GoalClipInfo): { mimeType: string; sound: ClipSound } | null {
+  const source = GetClipAudioSource();
+  if (!source) return null;
+  const mimeType = SupportedClipAVMimeType();
+  if (!mimeType) return null;
+  try {
+    return { mimeType, sound: new ClipSound(source, info) };
+  } catch (e) {
+    console.warn('goal clip: sound unavailable', e);
+    return null;
+  }
+}
+
 /**
  * Starts recording the goal replay that is about to play (null when the browser cannot record).
  * Call Finish() on the recorder when the replay ends; the clip is added to the store when done.
@@ -803,7 +937,7 @@ export function StartGoalClip(info: GoalClipInfo): GoalClipRecorder | null {
   if (!mime) return null;
   if (active) active.Finish();
   const session = sessionID;
-  const recorder = new GoalClipRecorder(info, mime);
+  const recorder = new GoalClipRecorder(info, mime, ClipAudioFor(info));
   active = recorder;
   SetClipPending(session, 1);
   void recorder.done.then((clip) => {
@@ -815,6 +949,7 @@ export function StartGoalClip(info: GoalClipInfo): GoalClipRecorder | null {
           seconds: Math.round(clip.duration_ms / 1000),
           kb: Math.round(clip.blob.size / 1024),
           height: clip.height,
+          audio: clip.audio,
         });
       }
     }

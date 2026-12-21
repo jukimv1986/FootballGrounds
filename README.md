@@ -31,7 +31,8 @@ folder.) `npm run build` produces a static site in `dist/` that can be hosted an
 - **Daily challenge**: one short scenario a day, the same for everyone ("1–0 down at 80', win it"),
   with streaks and a shareable result.
 - **Quick match**: pick two clubs, kits and controllers and play a match.
-- **Goal clips**: every goal replay is saved as a short video you can share.
+- **Goal clips**: every goal replay is saved as a short video with the match sound, to share as
+  it is or as a vertical version for TikTok, Reels and Shorts.
 - **How to play**: tips during your first match (or any time from the title screen) teach the
   controls with your own keys, pad buttons or touch buttons, plus an easy practice match.
 - **Match atmosphere**: a crowd that reacts to the game and commentary captions; spoken

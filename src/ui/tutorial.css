@@ -1,0 +1,447 @@
+/* In-match tips (src/app/addons/tutorial.ts): a compact coaching card above the radar, inside
+   #match-overlay. It never blocks the pitch: only its Skip / Got it button takes pointer events.
+   Hidden while the pause menu, the full-time panel or a goal replay is up. Tokens from theme.css. */
+
+.tut {
+  position: absolute;
+  left: 50%;
+  /* the radar starts at 78% of the screen height */
+  bottom: calc(22% + 10px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(calc(100vw - 24px), 580px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0.2s;
+}
+
+.tut[hidden] {
+  display: none;
+}
+
+.tut.is-suspended,
+.tut.is-leaving,
+.match-overlay.has-panel .tut {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.tut.is-suspended .tut-skip,
+.tut.is-leaving .tut-skip {
+  pointer-events: none;
+}
+
+.tut-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(16, 30, 22, 0.93), rgba(8, 16, 12, 0.9));
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font);
+  animation: tut-in 0.28s var(--ease-out, ease-out) both;
+}
+
+.tut-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+}
+
+.tut-card.is-waiting {
+  opacity: 0.8;
+}
+
+.tut-card.is-waiting::before {
+  background: var(--text-faint);
+}
+
+.tut-card.is-praise {
+  border-color: rgba(61, 220, 132, 0.7);
+  background: linear-gradient(180deg, rgba(22, 60, 38, 0.95), rgba(10, 32, 20, 0.92));
+  animation: tut-pop 0.36s var(--ease-out, ease-out) both;
+}
+
+.tut-card.is-finished,
+.tut-card.is-pro {
+  border-color: rgba(242, 193, 78, 0.65);
+}
+
+.tut-card.is-finished::before,
+.tut-card.is-pro::before {
+  background: var(--gold);
+}
+
+/* progress: 3/9 and a dot per step */
+.tut-count {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 38px;
+  flex: none;
+}
+
+.tut-count-num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.tut-count-num b {
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--accent);
+}
+
+.tut-dots {
+  display: flex;
+  gap: 2px;
+}
+
+.tut-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.tut-dots i.is-done {
+  background: var(--accent);
+}
+
+.tut-dots i.is-now {
+  background: var(--text);
+}
+
+/* the controls: key caps, pad buttons (coloured like the menus' hints), touch buttons */
+.tut-keys {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.tut-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-bottom-width: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.tut-keys--multi .tut-key {
+  min-width: 29px;
+  height: 29px;
+  padding: 0 4px;
+  font-size: 15px;
+}
+
+.tut-key.pad {
+  min-width: 36px;
+  border-radius: 999px;
+  border-bottom-width: 1px;
+  font-size: 16px;
+}
+
+.tut-key.pad-a { color: #062414; background: #3ddc84; border-color: #2aa864; }
+.tut-key.pad-b { color: #2a0606; background: #ff6b6b; border-color: #c94545; }
+.tut-key.pad-x { color: #04172b; background: #5db2ff; border-color: #3b86c9; }
+.tut-key.pad-y { color: #2a1f04; background: #f2c14e; border-color: #c49a33; }
+
+.tut-key.pad-stick,
+.tut-key.touch {
+  border-radius: 999px;
+  border-width: 2px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0 12px;
+}
+
+.tut-key.touch {
+  background: rgba(12, 22, 17, 0.55);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.tut-key.touch-shot {
+  background: rgba(255, 93, 93, 0.45);
+}
+
+.tut-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tut-kicker {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.tut-kicker--empty,
+.tut-kicker-count {
+  display: none;
+}
+
+.tut-kicker-count {
+  margin-right: 6px;
+  color: var(--text);
+}
+
+.is-waiting .tut-kicker {
+  color: var(--text-dim);
+}
+
+.is-pro .tut-kicker {
+  color: var(--gold);
+}
+
+.tut-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 20px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.is-praise .tut-title {
+  color: var(--accent);
+}
+
+.tut-detail {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+
+.tut-skip {
+  flex: none;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  margin-left: 4px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-dim);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.tut-skip:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tut-skip:active {
+  transform: scale(0.97);
+}
+
+.tut-skip-key {
+  min-width: 20px;
+  height: 19px;
+  padding: 0 5px;
+  font-size: 11px;
+}
+
+/* hold steps (move, sprint, press): fills while the control is held */
+.tut-hold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tut-hold i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.12s linear;
+}
+
+.tut-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.tut-badge .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 3;
+}
+
+.is-finished .tut-badge,
+.is-pro .tut-badge {
+  background: var(--gold);
+  color: #2a1f04;
+}
+
+.is-finished .tut-badge .icon,
+.is-pro .tut-badge .icon {
+  stroke-width: 2.4;
+}
+
+/* "be a pro" (career) */
+.tut--pro .tut-card {
+  align-items: flex-start;
+  max-width: 540px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.tut--pro .tut-skip {
+  align-self: center;
+}
+
+/* touch players see the actions on the buttons themselves */
+.tut--pro.tut--touch .tut-pro-controls {
+  display: none;
+}
+
+.tut-pro-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 6px;
+}
+
+.tut-pro-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.tut-pro-control .tut-key {
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border-bottom-width: 2px;
+  font-size: 13px;
+}
+
+.tut-pro-control .tut-key.pad,
+.tut-pro-control .tut-key.touch {
+  border-radius: 999px;
+  border-bottom-width: 1px;
+  font-size: 11px;
+}
+
+@keyframes tut-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tut-pop {
+  0% { opacity: 0.6; transform: scale(0.95); }
+  60% { opacity: 1; transform: scale(1.03); }
+  100% { transform: none; }
+}
+
+/* touch phones held upright: above the joystick and the action buttons (the add-on moves the card
+   further up if the buttons are taller than this) */
+@media (pointer: coarse) and (orientation: portrait) {
+  .tut {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 178px);
+  }
+}
+
+/* touch phones held sideways: centred in the space between the joystick and the action buttons */
+@media (pointer: coarse) and (orientation: landscape) {
+  .tut {
+    left: calc(env(safe-area-inset-left, 0px) + 172px);
+    right: calc(env(safe-area-inset-right, 0px) + 256px);
+    width: fit-content;
+    max-width: none;
+    margin: 0 auto;
+    transform: none;
+  }
+}
+
+/* short screens (phones in landscape) */
+@media (max-height: 500px) {
+  .tut { bottom: calc(22% + 6px); }
+  .tut-card { gap: 8px; padding: 6px 6px 6px 11px; border-radius: 12px; }
+  /* the step count goes into the kicker line */
+  .tut-count { display: none; }
+  .tut-kicker--empty { display: block; }
+  .tut-kicker-count { display: inline; }
+  .tut-key { min-width: 32px; height: 30px; font-size: 16px; padding: 0 8px; }
+  .tut-key.pad-stick, .tut-key.touch { font-size: 11px; letter-spacing: 0.02em; padding: 0 7px; }
+  .tut-title { font-size: 16px; }
+  .tut-kicker { font-size: 10px; letter-spacing: 0.06em; }
+  .tut-detail { font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tut-skip { align-self: center; min-height: 34px; padding: 0 8px; font-size: 12px; margin-left: 0; }
+  .tut-badge { width: 30px; height: 30px; }
+  .tut-badge .icon { width: 17px; height: 17px; }
+  .tut--pro:not(.tut--touch) .tut-detail { display: none; }
+  .tut--pro .tut-detail { -webkit-line-clamp: 3; }
+}
+
+/* narrow screens (phones held upright) */
+@media (max-width: 480px) {
+  .tut { max-width: calc(100vw - 20px); }
+  .tut-card { gap: 10px; padding-left: 12px; }
+  .tut-title { font-size: 18px; }
+  .tut-dots i { width: 3px; height: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tut, .tut-card, .tut-hold i { animation: none; transition: none; }
+}

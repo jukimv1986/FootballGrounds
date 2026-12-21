@@ -1,0 +1,352 @@
+/* How to play (src/ui/screens/howtoplay.ts), the first-match tips offer (quick match) and the
+   title screen's "How to play" button. Key caps reuse .tut-key from tutorial.css. */
+
+/* ----- title screen button (top right: it must not push the menu down on short screens) */
+
+.title-howto {
+  position: absolute;
+  z-index: 2;
+  top: max(34px, env(safe-area-inset-top));
+  right: max(var(--gutter), env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(10, 20, 15, 0.6);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  animation: fade-up 0.8s 0.15s var(--ease-out) both;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.title-howto .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.title-howto-new {
+  color: var(--accent);
+}
+
+.title-howto:hover,
+.title-howto:focus {
+  border-color: rgba(61, 220, 132, 0.6);
+  background: rgba(16, 36, 25, 0.9);
+  outline: none;
+}
+
+body:not([data-input='pointer']) #app .title-howto:focus {
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-height: 560px) and (min-width: 721px) {
+  .title-howto { top: 16px; padding: 5px 14px 5px 10px; }
+}
+
+@media (max-width: 440px) {
+  /* next to the wordmark on phones held upright */
+  .title-howto { padding: 6px 12px 6px 10px; font-size: 13px; letter-spacing: 0.05em; }
+  .title-howto-new { display: none; }
+}
+
+/* ----- first-match offer */
+
+.tips-offer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 4px 0 12px;
+}
+
+.tips-offer-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+
+.tips-offer-control .tut-key {
+  min-width: 32px;
+  height: 30px;
+  font-size: 16px;
+}
+
+/* ----- How to play screen */
+
+.screen--howtoplay .screen-body {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.htp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.htp-practice {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+  border-color: rgba(61, 220, 132, 0.32);
+  animation: fade-up 0.5s var(--ease-out) both;
+}
+
+.htp-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.htp-kicker .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.htp-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.htp-matchup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.htp-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.htp-team .crest--sm {
+  width: 32px;
+  height: 32px;
+}
+
+.htp-vs {
+  color: var(--text-faint);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 13px;
+  text-transform: uppercase;
+}
+
+.htp-text {
+  margin: 0;
+  color: var(--text-dim);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.htp-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: htp-step;
+}
+
+.htp-step {
+  counter-increment: htp-step;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+
+.htp-step::before {
+  content: counter(htp-step);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(61, 220, 132, 0.2);
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.htp-step--defend::before {
+  background: rgba(93, 178, 255, 0.18);
+  color: var(--info);
+}
+
+.htp-done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--gold);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.htp-done .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.htp-controls {
+  padding: 18px 20px 16px;
+  animation: fade-up 0.5s 0.08s var(--ease-out) both;
+}
+
+.htp-controls-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+
+.htp-controls-head .panel-title {
+  margin: 0;
+}
+
+.htp-kinds .seg-btn {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.htp-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 22px;
+}
+
+.htp-column-title {
+  margin: 0 0 8px;
+  color: var(--text-dim);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.htp-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.htp-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.htp-row-keys {
+  display: flex;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.htp-row .tut-key {
+  min-width: 32px;
+  height: 30px;
+  font-size: 15px;
+  padding: 0 8px;
+}
+
+.htp-row .tut-keys--multi .tut-key,
+.htp-row-keys.tut-keys--multi .tut-key {
+  min-width: 27px;
+  height: 27px;
+  padding: 0 3px;
+  font-size: 13px;
+}
+
+.htp-row .tut-key.pad-stick,
+.htp-row .tut-key.touch {
+  font-size: 11px;
+  padding: 0 10px;
+}
+
+.htp-row-name {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.htp-note {
+  margin: 14px 0 0;
+}
+
+@media (max-width: 900px) {
+  .htp-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 620px) {
+  .htp-columns { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .htp-practice { padding: 16px; }
+  .htp-controls { padding: 14px 12px; }
+  .htp-title { font-size: 24px; }
+  .htp-row { grid-template-columns: 112px minmax(0, 1fr); }
+}
+
+@media (max-height: 500px) {
+  .htp-practice { gap: 8px; padding: 14px 16px; }
+  .htp-title { font-size: 22px; }
+  .htp-text { font-size: 14px; }
+}
+
+/* landscape phones: the menu fills the right half (menus.css), so sit under the logo instead */
+@media (max-height: 500px) and (orientation: landscape) {
+  .title-howto {
+    top: auto; right: auto;
+    left: max(var(--gutter), env(safe-area-inset-left));
+    bottom: max(40px, calc(env(safe-area-inset-bottom) + 30px));
+    padding: 5px 12px 5px 10px; font-size: 12px;
+  }
+}

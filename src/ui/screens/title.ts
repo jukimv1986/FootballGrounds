@@ -1,5 +1,6 @@
 // Title screen / main menu (C++ menu/mainmenu: Match, Cup, League, Editor, Settings, Credits,
-// Exit). The browser build offers Career, Daily Challenge, Quick Match, Settings and Credits. The
+// Exit). The browser build offers Career, Daily Challenge, Quick Match, Settings and Credits, and
+// a "How to play" button in the top right corner (controls + a practice match with tips). The
 // career mode (src/career) and the daily challenge (./daily.ts) are loaded lazily, so the menus
 // keep working while they are not available.
 
@@ -11,6 +12,8 @@ import { HINT_NAVIGATE, HINT_SELECT, hintBar, showModal, showToast } from '../wi
 import { openQuickMatch } from './quickmatch';
 import { createSettingsScreen } from './settings';
 import { createCreditsScreen } from './credits';
+import { openHowToPlay } from './howtoplay';
+import { ShouldOfferTutorial } from '../tutorial';
 import { IsGameUpdatedError, showGameUpdated } from '../update';
 
 export const APP_VERSION = '0.1.0';
@@ -136,6 +139,14 @@ export function createTitleScreen(): Screen {
           h('span', { class: 'wordmark-bar' }),
         ),
         h('p', { class: 'title-tagline' }, 'Live the life of a professional footballer.'),
+      ),
+      // NEW: controls and a practice match with tips (top right; "New?" until the tips were seen)
+      h(
+        'button',
+        { type: 'button', class: 'title-howto', dataset: { id: 'howtoplay' }, onclick: () => openHowToPlay() },
+        icon('info'),
+        ShouldOfferTutorial() ? h('span', { class: 'title-howto-new' }, 'New?') : null,
+        h('span', {}, 'How to play'),
       ),
       menu,
       h(

@@ -1,10 +1,13 @@
 // Career cards: a shareable 1080x1350 portrait image (Instagram-friendly) of a season or of a whole
 // career, drawn on a canvas in the game's look (floodlit pitch greens, chalk white, gold) with the
 // footballer's portrait, the club's crest and colours, the key numbers and a "can you beat my
-// career?" line with the game's address. cardData*() collect what to show from the career; the
-// renderers only draw (fonts, the portrait textures and crests are loaded first).
+// career?" footer with the game's address and a QR code of the challenge link (posts on Instagram
+// and the like cannot carry a tappable link: friends scan the card instead). cardData*() collect
+// what to show from the career; the renderers only draw (fonts, the portrait textures and crests
+// are loaded first).
 
 import { dataUrl } from '../../ui/dom';
+import { QR_QUIET, drawQrModules, qrMatrix, qrModulePx, qrSidePx, type QrMatrix } from '../../ui/qr';
 import { POSITION_NAMES } from '../core/attributes';
 import { challengeVerdict, summaryOf } from '../core/challenge';
 import { nationName } from '../core/data/geography';
@@ -20,6 +23,21 @@ export const CARD_W = 1080;
 export const CARD_H = 1350;
 /** where the game lives (printed on the cards; the share links use the page's own address) */
 export const GAME_HOME = 'https://jukimv1986.github.io/FootballGrounds/';
+
+/**
+ * Footer: the QR code of the challenge link on a white tile at the bottom right, the call to action
+ * left of it (and the honours row above that). The code is drawn in whole-pixel modules of 5 px: a
+ * 265-305 px tile for challenge links (versions 7-9 at level M; the longer the names, the bigger),
+ * which phones read from a screenshot, from a photo of a screen, and from the card shrunk to a third.
+ * The footer grows with the tile and the hero panel gives way; only a code that would not fit
+ * QR_MAX_BOX at 5 px (very long names in non-Latin scripts) gets smaller modules.
+ */
+export const QR_MODULE = 5;
+export const QR_MAX_BOX = 330;
+const QR_MIN_MODULE = 3;
+/** the call to action needs this much height next to the code */
+const QR_MIN_BOX = 280;
+const FOOT_BOTTOM = CARD_H - 34;
 
 const C = {
   bg: '#0b1410',
@@ -279,6 +297,29 @@ async function crestArt(c: CardClub | null): Promise<CrestArt | null> {
     if (img) return { img, label: '', colors: c.colors };
   }
   return { img: await loadImage(crestSvgUrl(c.colors, c.pattern, '')), label: c.short.substring(0, 3), colors: c.colors };
+}
+
+/** the QR code on a card: the challenge link, with the largest modules the footer box allows */
+export interface CardQr {
+  matrix: QrMatrix;
+  /** module size (px) */
+  px: number;
+  /** side of the white tile: the code and its quiet zone (px) */
+  side: number;
+}
+
+/** the card's QR code for a link (null when there is no link, or it is too long to scan from a card) */
+export function cardQr(link: string | undefined): CardQr | null {
+  if (!link) return null;
+  try {
+    const matrix = qrMatrix(link, 'M');
+    const px = Math.min(QR_MODULE, qrModulePx(matrix, QR_MAX_BOX, QR_MIN_MODULE));
+    const side = qrSidePx(matrix, px);
+    return side <= QR_MAX_BOX ? { matrix, px, side } : null;
+  } catch (e) {
+    console.warn('no QR code for the card', e);
+    return null;
+  }
 }
 
 // ----- drawing helpers
@@ -643,9 +684,9 @@ function hero(ctx: Ctx, d: CardData, portrait: HTMLImageElement | null, crest: C
   ctx.fillStyle = css(lum(base) > 0.55 ? [0, 0, 0] : [255, 255, 255], 0.14);
   ctx.fillText(big, x + w - 18, y + h * 0.86);
   ctx.textAlign = 'left';
-  // portrait (no backdrop: the panel is the backdrop)
+  // portrait (no backdrop: the panel is the backdrop), as tall as the panel allows
   if (portrait) {
-    const pw = 520;
+    const pw = Math.min(520, Math.round(h));
     const ph = pw * (140 / 120);
     const px = x + w - pw + 30;
     const py = y + h - ph + 6;
@@ -684,8 +725,9 @@ function hero(ctx: Ctx, d: CardData, portrait: HTMLImageElement | null, crest: C
   // name: first name and a position chip, the last name big below
   const nx = x + 48;
   const nameW = w - 96;
-  const last = d.who.last.toUpperCase();
-  const size = fit(ctx, last, 900, 132, nameW * 0.74, CAPS, 56);
+  // the last name as big as fits; a very long one (wide scripts at the smallest size) is cut short
+  const size = fit(ctx, d.who.last.toUpperCase(), 900, 132, nameW * 0.74, CAPS, 56);
+  const last = ellipsize(ctx, d.who.last.toUpperCase(), nameW);
   const lastY = y + h - 52;
   const firstY = lastY - size * 0.74 - 26;
   ctx.save();
@@ -760,15 +802,17 @@ function tiles(ctx: Ctx, items: [string, string][], x: number, y: number, w: num
     ctx.fillStyle = css(accent, 0.95);
     ctx.fillRect(tx, y, tw, 6);
     ctx.restore();
+    // the label at the bottom, the value centred in the space above it (figures: cap height ~0.7em)
+    const labelY = y + h - 22;
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    fit(ctx, value, 900, valueSize, tw - 24);
-    ctx.fillText(value, tx + tw / 2, y + h * 0.62);
+    const size = fit(ctx, value, 900, valueSize, tw - 24);
+    ctx.fillText(value, tx + tw / 2, Math.round((y + 6 + labelY - 24) / 2 + size * 0.35));
     ctx.fillStyle = C.dim;
     const caps = label.toUpperCase();
     const spacing = 3;
     fit(ctx, caps, 800, 22, tw - 20 - spacing * (caps.length - 1));
-    spaced(ctx, caps, tx + tw / 2, y + h - 24, spacing, 'center');
+    spaced(ctx, caps, tx + tw / 2, labelY, spacing, 'center');
     ctx.textAlign = 'left';
   });
 }
@@ -809,38 +853,101 @@ function honourPills(ctx: Ctx, honours: Honour[], x: number, y: number, w: numbe
   }
 }
 
-/** the call to action: "Can you beat my career?" and where to play */
-function footer(ctx: Ctx, ball: HTMLImageElement | null): void {
-  const y = CARD_H - 128;
+/** where the footer goes on a card: its box at the bottom right holds the QR code */
+interface Foot {
+  /** top of the footer box: the honours row (left) and the QR tile (right) start here */
+  top: number;
+  box: number;
+  /** width of the column left of the box */
+  left: number;
+  /** the gold rule above the call to action */
+  rule: number;
+  qr: CardQr | null;
+}
+
+function footGeometry(qr: CardQr | null): Foot {
+  // without a code (no link, or one too long to scan): the honours row and a two-line call to action
+  const box = qr ? Math.max(QR_MIN_BOX, qr.side) : 190;
+  const top = FOOT_BOTTOM - box;
+  return { top, box, left: qr ? CARD_W - 128 - box - 36 : CARD_W - 128, rule: top + 78, qr };
+}
+
+/** a right arrow (shaft and head) in the game's green, centred vertically on y */
+function arrowRight(ctx: Ctx, x: number, y: number, len: number): void {
+  ctx.save();
+  ctx.strokeStyle = C.accent;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + len, y);
+  ctx.moveTo(x + len - 13, y - 12);
+  ctx.lineTo(x + len, y);
+  ctx.lineTo(x + len - 13, y + 12);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** the QR code on a white rounded tile (the tile is the quiet zone), centred in the footer's box */
+function qrTile(ctx: Ctx, f: Foot, qr: CardQr): void {
+  const x = CARD_W - 64 - qr.side;
+  const y = f.top + Math.round((f.box - qr.side) / 2);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 14;
+  roundRect(ctx, x, y, qr.side, qr.side, qr.px * 3);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+  drawQrModules(ctx, qr.matrix, x + QR_QUIET * qr.px, y + QR_QUIET * qr.px, qr.px, '#06100b');
+}
+
+/** the call to action: "Can you beat my career?", the QR code of the challenge and where to play */
+function footer(ctx: Ctx, f: Foot): void {
+  const { qr, rule: y } = f;
   const g = ctx.createLinearGradient(0, y, 0, CARD_H);
   g.addColorStop(0, 'rgba(0, 0, 0, 0.35)');
   g.addColorStop(1, 'rgba(0, 0, 0, 0.7)');
   ctx.fillStyle = g;
   ctx.fillRect(0, y, CARD_W, CARD_H - y);
-  const rule = ctx.createLinearGradient(0, 0, CARD_W, 0);
+  // the gold rule stops short of the code
+  const end = qr ? CARD_W - 64 - f.box - 20 : CARD_W;
+  const rule = ctx.createLinearGradient(0, 0, end, 0);
   rule.addColorStop(0, 'rgba(242, 193, 78, 0)');
-  rule.addColorStop(0.25, 'rgba(242, 193, 78, 0.7)');
-  rule.addColorStop(0.75, 'rgba(242, 193, 78, 0.7)');
+  rule.addColorStop(qr ? 0.15 : 0.25, 'rgba(242, 193, 78, 0.7)');
+  rule.addColorStop(qr ? 0.7 : 0.75, 'rgba(242, 193, 78, 0.7)');
   rule.addColorStop(1, 'rgba(242, 193, 78, 0)');
   ctx.fillStyle = rule;
-  ctx.fillRect(0, y, CARD_W, 3);
-  ctx.fillStyle = goldFill(ctx, y + 26, y + 70);
-  font(ctx, 900, 50);
-  ctx.fillText('CAN YOU BEAT MY CAREER?', 64, y + 66);
-  font(ctx, 800, 28, SANS);
-  ctx.fillStyle = C.dim;
-  const lead = 'Play free in your browser · ';
-  ctx.fillText(lead, 66, y + 106);
-  ctx.fillStyle = C.accent;
-  ctx.fillText(displayAddress(), 66 + ctx.measureText(lead).width, y + 106);
-  if (ball) {
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 6;
-    ctx.drawImage(ball, CARD_W - 64 - 92, y + 18, 92, 92);
-    ctx.restore();
+  ctx.fillRect(0, y, end, 3);
+  const w = f.left;
+  const cta = 'CAN YOU BEAT MY CAREER?';
+  ctx.fillStyle = goldFill(ctx, y + 22, y + 66);
+  fit(ctx, cta, 900, 50, w);
+  ctx.fillText(cta, 64, y + 62);
+  if (!qr) {
+    font(ctx, 800, 28, SANS);
+    ctx.fillStyle = C.dim;
+    const lead = 'Play free in your browser · ';
+    ctx.fillText(lead, 66, y + 106);
+    ctx.fillStyle = C.accent;
+    ctx.fillText(displayAddress(), 66 + ctx.measureText(lead).width, y + 106);
+    return;
   }
+  // the QR code's label, pointing at it
+  const label = 'Scan to play my challenge';
+  ctx.fillStyle = C.text;
+  const size = fit(ctx, label, 800, 34, w - 70, SANS);
+  ctx.fillText(label, 66, y + 114);
+  arrowRight(ctx, 66 + ctx.measureText(label).width + 18, y + 114 - size * 0.32, 44);
+  ctx.fillStyle = C.dim;
+  font(ctx, 800, 26, SANS);
+  ctx.fillText(ellipsize(ctx, 'Same player, same world. Free in your browser:', w), 66, y + 158);
+  ctx.fillStyle = C.accent;
+  fit(ctx, displayAddress(), 800, 30, w, SANS);
+  ctx.fillText(displayAddress(), 66, y + 198);
+  qrTile(ctx, f, qr);
 }
 
 // ----- the two cards
@@ -850,9 +957,13 @@ function drawSeason(ctx: Ctx, d: SeasonCardData, art: Art): void {
   background(ctx, colors);
   wordmark(ctx, 64, 56);
   headline(ctx, `Season ${d.seasonNo} · age ${d.age}`, d.season, CARD_W - 64, 56);
-  hero(ctx, d, art.portrait, art.crests[0] ?? null, 64, 206, CARD_W - 128, 600);
+  // laid out from the footer up: the numbers, the club line, and the hero panel takes the rest
+  const f = footGeometry(art.qr);
+  const tilesH = 146;
+  const tilesY = f.top - 22 - tilesH;
+  let y = tilesY - 22 - 92;
+  hero(ctx, d, art.portrait, art.crests[0] ?? null, 64, 200, CARD_W - 128, y - 24 - 200);
   // club and league, rating progress
-  let y = 846;
   ctx.fillStyle = C.text;
   font(ctx, 900, 44);
   ctx.fillText(ellipsize(ctx, d.clubName, 620), 64, y + 40);
@@ -871,18 +982,18 @@ function drawSeason(ctx: Ctx, d: SeasonCardData, art: Art): void {
   ctx.fillText(`FROM ${Math.round(d.ovrStart)}`, CARD_W - 64 - bs - 22, y + 82);
   ctx.textAlign = 'left';
   // the numbers
-  y = 966;
-  tiles(ctx, d.tiles, 64, y, CARD_W - 128, 170, visible(colors), 96);
-  // honours, or the season's other highlights
-  y = 1160;
-  if (d.honours.length) honourPills(ctx, d.honours, 64, y, CARD_W - 128);
+  tiles(ctx, d.tiles, 64, tilesY, CARD_W - 128, tilesH, visible(colors), 96);
+  // honours, or the season's other highlights (left of the QR code)
+  y = f.top;
+  const w = f.left;
+  if (d.honours.length) honourPills(ctx, d.honours, 64, y, w);
   else {
     const line = d.notes.length ? d.notes.join('  ·  ') : d.seasonNo === 1 ? 'Every legend starts somewhere.' : delta > 0 ? `${delta} rating points better than a year ago.` : 'On to the next one.';
     ctx.fillStyle = C.dim;
     font(ctx, 800, 30, SANS);
-    ctx.fillText(ellipsize(ctx, line, CARD_W - 128), 66, y + 38);
+    ctx.fillText(ellipsize(ctx, line, w), 66, y + 38);
   }
-  footer(ctx, art.ball);
+  footer(ctx, f);
 }
 
 function drawLegacy(ctx: Ctx, d: LegacyCardData, art: Art): void {
@@ -890,56 +1001,61 @@ function drawLegacy(ctx: Ctx, d: LegacyCardData, art: Art): void {
   background(ctx, colors);
   wordmark(ctx, 64, 56);
   headline(ctx, `Career · retired at ${d.age}`, d.span, CARD_W - 64, 56);
-  hero(ctx, d, art.portrait, art.crests[0] ?? null, 64, 206, CARD_W - 128, 520);
+  // laid out from the footer up: the numbers, the clubs, the identity line; the hero panel takes the rest
+  const f = footGeometry(art.qr);
+  const tilesH = 108;
+  const tilesY = f.top - 22 - tilesH;
+  const clubsY = tilesY - 14 - 80;
+  let y = clubsY - 14 - 96;
+  hero(ctx, d, art.portrait, art.crests[0] ?? null, 64, 200, CARD_W - 128, y - 22 - 200);
   // identity line, peak rating and legacy score
-  let y = 758;
   ctx.fillStyle = C.dim;
   font(ctx, 800, 27, SANS);
-  ctx.fillText(ellipsize(ctx, `${d.who.nation} · ${d.seasons} seasons · ${d.milestones}`, 500), 66, y + 34);
+  ctx.fillText(ellipsize(ctx, `${d.who.nation} · ${d.seasons} seasons · ${d.milestones}`, 500), 66, y + 32);
   ctx.fillStyle = C.text;
   font(ctx, 900, 40);
-  ctx.fillText(ellipsize(ctx, d.next ? `Next: ${d.next}` : 'Retired', 500), 64, y + 84);
+  ctx.fillText(ellipsize(ctx, d.next ? `Next: ${d.next}` : 'Retired', 500), 64, y + 80);
   const sx = CARD_W - 64 - 290;
-  ovrBadge(ctx, d.peak, 'PEAK', sx - 112, y + 2, 96);
-  roundRect(ctx, sx, y, 290, 100, 26);
+  ovrBadge(ctx, d.peak, 'PEAK', sx - 108, y + 2, 92);
+  roundRect(ctx, sx, y, 290, 96, 26);
   ctx.fillStyle = 'rgba(242, 193, 78, 0.14)';
   ctx.fill();
   ctx.strokeStyle = 'rgba(242, 193, 78, 0.6)';
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = goldFill(ctx, y + 14, y + 86);
-  star(ctx, sx + 50, y + 50, 30);
+  ctx.fillStyle = goldFill(ctx, y + 14, y + 82);
+  star(ctx, sx + 50, y + 48, 30);
   ctx.fill();
   ctx.fillStyle = C.gold;
   font(ctx, 800, 21);
-  spaced(ctx, 'LEGACY SCORE', sx + 92, y + 34, 3);
+  spaced(ctx, 'LEGACY SCORE', sx + 92, y + 33, 3);
   ctx.fillStyle = '#ffe9b0';
   const score = d.score.toLocaleString('en');
-  fit(ctx, score, 900, 60, 180);
-  ctx.fillText(score, sx + 90, y + 86);
+  fit(ctx, score, 900, 58, 180);
+  ctx.fillText(score, sx + 90, y + 82);
   // clubs, in order: crest with the name below
-  y = 886;
+  y = clubsY;
   const more = d.clubs.length > 6 ? d.clubs.length - 5 : 0;
   const shown = d.clubs.slice(0, more ? 5 : 6);
   const step = (CARD_W - 128) / Math.max(4, shown.length + (more ? 1 : 0));
   shown.forEach((c, i) => {
     const cx = 64 + i * step + step / 2;
-    drawCrest(ctx, art.crests[i + 1] ?? null, cx - 30, y, 60);
+    drawCrest(ctx, art.crests[i + 1] ?? null, cx - 25, y, 50);
     ctx.fillStyle = C.dim;
     font(ctx, 800, 21);
     ctx.textAlign = 'center';
-    ctx.fillText(ellipsize(ctx, c.name, step - 14), cx, y + 96);
+    ctx.fillText(ellipsize(ctx, c.name, step - 14), cx, y + 80);
     ctx.textAlign = 'left';
     if (i < shown.length - 1 || more) {
       ctx.fillStyle = C.faint;
       font(ctx, 800, 30);
-      ctx.fillText('›', cx + step / 2 - 6, y + 44);
+      ctx.fillText('›', cx + step / 2 - 6, y + 38);
     }
   });
   if (more) {
     const cx = 64 + shown.length * step + step / 2;
     ctx.beginPath();
-    ctx.arc(cx, y + 32, 30, 0, Math.PI * 2);
+    ctx.arc(cx, y + 27, 26, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
@@ -947,48 +1063,54 @@ function drawLegacy(ctx: Ctx, d: LegacyCardData, art: Art): void {
     ctx.stroke();
     ctx.textAlign = 'center';
     ctx.fillStyle = C.text;
-    font(ctx, 900, 30);
-    ctx.fillText(`+${more}`, cx, y + 43);
+    font(ctx, 900, 28);
+    ctx.fillText(`+${more}`, cx, y + 37);
     ctx.fillStyle = C.dim;
     font(ctx, 800, 21);
-    ctx.fillText('more clubs', cx, y + 96);
+    ctx.fillText('more clubs', cx, y + 80);
     ctx.textAlign = 'left';
   }
   // the numbers
-  y = 1008;
-  tiles(ctx, d.tiles, 64, y, CARD_W - 128, 128, visible(colors), 64);
-  // honours / challenge result
-  y = 1158;
-  if (d.challenge) {
-    const [mine, theirs] = [d.challenge.mine.toLocaleString('en'), d.challenge.theirs.toLocaleString('en')];
-    const text = d.challenge.beat ? `Beat ${d.challenge.name}'s career: ${mine} vs ${theirs}` : `${d.challenge.name}'s ${theirs} still stands (me: ${mine})`;
-    honourPills(ctx, [{ kind: d.challenge.beat ? 'trophy' : 'award', name: text, count: 1 }], 64, y, CARD_W - 128);
-  } else if (d.honours.length) honourPills(ctx, d.honours, 64, y, CARD_W - 128);
+  tiles(ctx, d.tiles, 64, tilesY, CARD_W - 128, tilesH, visible(colors), 60);
+  // challenge result / honours (left of the QR code)
+  y = f.top;
+  const w = f.left;
+  if (d.challenge) honourPills(ctx, [{ kind: d.challenge.beat ? 'trophy' : 'award', name: challengeLine(ctx, d.challenge, w - 78), count: 1 }], 64, y, w);
+  else if (d.honours.length) honourPills(ctx, d.honours, 64, y, w);
   else {
     ctx.fillStyle = C.dim;
     font(ctx, 800, 30, SANS);
-    ctx.fillText('No trophies, but a career to be proud of.', 66, y + 38);
+    ctx.fillText(ellipsize(ctx, 'No trophies, but a career to be proud of.', w), 66, y + 38);
   }
-  footer(ctx, art.ball);
+  footer(ctx, f);
+}
+
+/** "Beat Rafa Lindqvist: 3,597 vs 1,840" in `width` px at the pill font (the name gives way, never the scores) */
+function challengeLine(ctx: Ctx, c: NonNullable<LegacyCardData['challenge']>, width: number): string {
+  const [mine, theirs] = [c.mine.toLocaleString('en'), c.theirs.toLocaleString('en')];
+  const line = (name: string) => (c.beat ? `Beat ${name}: ${mine} vs ${theirs}` : `${name} still leads: ${theirs} vs ${mine}`);
+  font(ctx, 800, 28);
+  const room = width - ctx.measureText(line('')).width;
+  return line(ellipsize(ctx, c.name, Math.max(60, room)));
 }
 
 interface Art {
   portrait: HTMLImageElement | null;
   crests: (CrestArt | null)[];
-  ball: HTMLImageElement | null;
+  qr: CardQr | null;
 }
 
-/** draws a card (after loading fonts and images) */
-export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
+/** draws a card (after loading fonts and images), with the QR code of `link` (the challenge link) in the footer */
+export async function renderCard(d: CardData, link?: string): Promise<HTMLCanvasElement> {
   const clubs = d.kind === 'legacy' ? [d.who.club, ...d.clubs.slice(0, 6)] : [d.who.club];
-  const [portrait, ball, crests] = await Promise.all([portraitImage({ ...d.who.look, shirt: d.who.club?.colors }, 520), loadImage(dataUrl('media/menu/credits/ball.png')), Promise.all(clubs.map((c) => crestArt(c))), loadFonts()]);
+  const [portrait, crests] = await Promise.all([portraitImage({ ...d.who.look, shirt: d.who.club?.colors }, 520), Promise.all(clubs.map((c) => crestArt(c))), loadFonts()]);
   const cv = document.createElement('canvas');
   cv.width = CARD_W;
   cv.height = CARD_H;
   const ctx = cv.getContext('2d');
   if (!ctx) throw new Error('canvas unavailable');
   ctx.textBaseline = 'alphabetic';
-  const art: Art = { portrait, crests, ball };
+  const art: Art = { portrait, crests, qr: cardQr(link) };
   if (d.kind === 'season') drawSeason(ctx, d, art);
   else drawLegacy(ctx, d, art);
   return cv;

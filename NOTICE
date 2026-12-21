@@ -40,6 +40,13 @@ three.js (bundled in the web build)
   Licensed under the MIT License (see public/licenses/three.js-mit.txt).
   https://threejs.org/
 
+QR Code Generator for JavaScript (qrcode-generator, bundled in the web build)
+  Copyright 2009 Kazuhiko Arase
+  Licensed under the MIT License (see public/licenses/qrcode-generator-mit.txt).
+  https://github.com/kazuhikoarase/qrcode-generator
+  Draws the QR codes on the career cards. The word "QR Code" is a registered
+  trademark of DENSO WAVE INCORPORATED.
+
 Alegreya Sans and Alegreya Sans SC fonts
   Copyright 2011 Juan Pablo del Peral (Huerta Tipografica), with Reserved
   Font Names "Alegreya" and "Alegreya SC".

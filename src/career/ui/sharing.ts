@@ -1,6 +1,7 @@
 // Sharing a career: the season and legacy cards (previewed in a dialog, then shared as a PNG through
-// the system share sheet, or downloaded with the text copied) and "can you beat my career?" challenge
-// links, plus the other end: a challenge link opens the creator with the sharer's start.
+// the system share sheet, or downloaded with the text copied; the card itself carries a QR code of
+// the challenge link) and "can you beat my career?" challenge links, plus the other end: a challenge
+// link opens the creator with the sharer's start.
 
 import { h } from '../../ui/dom';
 import { pushScreen } from '../../ui/router';
@@ -58,7 +59,8 @@ export async function openCardPreview(app: CareerApp, from: ShareFrom, season?: 
   busy = true;
   let blob: Blob;
   try {
-    blob = await canvasPng(await renderCard(data));
+    // the card carries a QR code of the same challenge link (ref=qr: analytics tell scans from taps)
+    blob = await canvasPng(await renderCard(data, challengeLink(app, 'qr')));
   } catch (e) {
     console.error(e);
     showToast('Could not draw the card in this browser', 'error');
@@ -78,7 +80,7 @@ export async function openCardPreview(app: CareerApp, from: ShareFrom, season?: 
     className: 'cc-card-modal',
     body: [
       h('img', { class: 'cc-card-image', src: url, alt: `${title} — career card`, width: '1080', height: '1350' }),
-      h('p', { class: 'cc-card-note' }, 'The card goes out with a challenge link: friends start with the same player and world, and try to beat you.'),
+      h('p', { class: 'cc-card-note' }, 'The card goes out with a challenge link, and its QR code opens the same challenge: friends start with the same player and world, and try to beat you.'),
     ],
     actions: [
       {

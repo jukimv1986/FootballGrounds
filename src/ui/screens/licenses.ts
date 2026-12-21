@@ -1,6 +1,7 @@
 // Open-source licenses: acknowledges the projects Football Career builds on (its match engine is
 // an evolution of GameplayFootball) and links the full license texts shipped with the game
 // (public/licenses/, public/data/media/fonts/alegreya/OFL.txt). Reached from the credits screen.
+// Every npm dependency bundled in the web build is listed here and in /NOTICE (tests/licenses.test.ts).
 
 import { dataUrl, h } from '../dom';
 import { withNav } from '../nav';
@@ -67,6 +68,14 @@ export function licenseEntries(): LicenseEntry[] {
       license: 'MIT License',
       url: 'https://threejs.org/',
       text: { label: 'MIT License', href: licenseFile('three.js-mit.txt') },
+    },
+    {
+      name: 'QR Code Generator for JavaScript',
+      use: 'The QR codes on the career cards, which open your challenge when a friend scans them. “QR Code” is a registered trademark of DENSO WAVE INCORPORATED.',
+      copyright: 'Copyright © 2009 Kazuhiko Arase',
+      license: 'MIT License',
+      url: 'https://github.com/kazuhikoarase/qrcode-generator',
+      text: { label: 'MIT License', href: licenseFile('qrcode-generator-mit.txt') },
     },
     {
       name: 'Alegreya Sans and Alegreya Sans SC',

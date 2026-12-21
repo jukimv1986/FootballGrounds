@@ -16,6 +16,7 @@
   "author": "Mandarina Games",
   "license": "Apache-2.0",
   "dependencies": {
+    "qrcode-generator": "2.0.4",
     "three": "^0.186.1"
   },
   "devDependencies": {

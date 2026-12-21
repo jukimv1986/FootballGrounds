@@ -90,19 +90,21 @@ function group(title: string, ...children: (Node | null)[]): HTMLElement {
 function graphicsTab(): HTMLElement {
   const quality = segmentedRow<string>({
     label: 'Graphics quality',
-    description: 'Shadows, anti-aliasing, render resolution and player model detail. Lower it on phones and older laptops.',
+    description: 'Shadows, anti-aliasing, render resolution and player model detail. Auto picks a level for this device and adapts the resolution during matches.',
     options: [
+      { value: 'auto', label: 'Auto' },
       { value: 'low', label: 'Low' },
       { value: 'medium', label: 'Medium' },
       { value: 'high', label: 'High' },
     ],
-    value: GetConfiguration().Get('graphics_quality', 'medium'),
+    // unset = auto (app/boot.ts detects the quality); anything else that isn't a level is shown as auto too
+    value: ((q) => (q === 'low' || q === 'medium' || q === 'high' ? q : 'auto'))(GetConfiguration().Get('graphics_quality', '')),
     onChange: (v) => {
       GetConfiguration().Set('graphics_quality', v);
       scheduleSave();
     },
   });
-  return h('div', { class: 'settings-tab' }, group('Display', quality.el), h('p', { class: 'muted small' }, 'On Low and Medium the resolution adapts automatically to keep matches smooth. Other quality changes apply from the next match.'));
+  return h('div', { class: 'settings-tab' }, group('Display', quality.el), h('p', { class: 'muted small' }, 'On Auto, Low and Medium the resolution adapts during matches to keep them smooth; High keeps it fixed. Player model detail changes apply from the next match.'));
 }
 
 function audioTab(): HTMLElement {

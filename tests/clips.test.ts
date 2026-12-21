@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   AddGoalClip,
   BeginClipSession,
+  CLIP_AV_MIME_CANDIDATES,
   CLIP_MIME_CANDIDATES,
   ClipBitrate,
   ClipContainerType,
@@ -17,14 +18,17 @@ import {
   MAX_CLIPS,
   OnGoalClipsChanged,
   PendingGoalClips,
+  PickClipFormat,
   PickClipMimeType,
   ReleaseGoalClips,
   SetClipPending,
   StartGoalClip,
+  SupportedClipAVMimeType,
   SupportedClipMimeType,
   type GoalClip,
   type GoalClipInfo,
 } from '../src/app/clips';
+import { ClipVolumeCompensation, GetClipAudioSource, SetClipAudioSource } from '../src/app/clipsound';
 
 const info: GoalClipInfo = {
   homeName: 'NOR',
@@ -48,6 +52,7 @@ function clip(n = 1): Omit<GoalClip, 'id'> {
     height: 720,
     info,
     thumbnail: null,
+    audio: false,
   };
 }
 
@@ -80,11 +85,76 @@ describe('goal clip format selection', () => {
     expect(ClipExtension('video/webm;codecs=vp9')).toBe('webm');
     expect(ClipFileName({ extension: 'mp4' })).toBe('football-career-goal.mp4');
     expect(ClipFileName({ extension: 'webm' })).toBe('football-career-goal.webm');
+    expect(ClipFileName({ extension: 'mp4' }, true)).toBe('football-career-goal-vertical.mp4');
+    expect(ClipFileName({ extension: 'webm' }, true)).toBe('football-career-goal-vertical.webm');
   });
 
   it('is unavailable without MediaRecorder (Node)', () => {
     expect(SupportedClipMimeType()).toBeNull();
+    expect(SupportedClipAVMimeType()).toBeNull();
     expect(StartGoalClip(info)).toBeNull();
+  });
+});
+
+describe('goal clip format with sound', () => {
+  const only = (...types: string[]) => (t: string) => types.includes(t);
+
+  it('prefers MP4 with AAC, then MP4 with Opus, plain MP4, then WebM with Opus', () => {
+    // Chrome with an AAC encoder
+    expect(PickClipFormat(() => true, true)).toEqual({ mimeType: 'video/mp4;codecs=avc1,mp4a.40.2', audio: true });
+    // Chromium without AAC (what the browser tests run)
+    expect(PickClipFormat(only('video/mp4;codecs=avc1,opus', 'video/mp4', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm'), true)).toEqual({ mimeType: 'video/mp4;codecs=avc1,opus', audio: true });
+    // Safari: plain MP4 (records H.264 + AAC)
+    expect(PickClipFormat(only('video/mp4'), true)).toEqual({ mimeType: 'video/mp4', audio: true });
+    // Firefox: WebM
+    expect(PickClipFormat(only('video/webm;codecs=vp8,opus', 'video/webm;codecs=vp8', 'video/webm'), true)).toEqual({ mimeType: 'video/webm;codecs=vp8,opus', audio: true });
+    expect(CLIP_AV_MIME_CANDIDATES[0]).toBe('video/mp4;codecs=avc1,mp4a.40.2');
+  });
+
+  it('falls back to video only', () => {
+    // no format with an audio codec: the best video-only one
+    expect(PickClipFormat(only('video/mp4;codecs=avc1'), true)).toEqual({ mimeType: 'video/mp4;codecs=avc1', audio: false });
+    // no sound wanted (no audio, or muted context)
+    expect(PickClipFormat(() => true, false)).toEqual({ mimeType: 'video/mp4;codecs=avc1', audio: false });
+    expect(PickClipFormat(only('video/webm;codecs=vp9'), false)).toEqual({ mimeType: 'video/webm;codecs=vp9', audio: false });
+    expect(PickClipFormat(() => false, true)).toBeNull();
+    expect(PickClipFormat(() => false, false)).toBeNull();
+  });
+
+  it('survives isTypeSupported throwing', () => {
+    expect(
+      PickClipFormat((t) => {
+        if (t.includes(',')) throw new Error('unsupported');
+        return t === 'video/webm';
+      }, true),
+    ).toEqual({ mimeType: 'video/webm', audio: true });
+  });
+});
+
+describe('goal clip sound', () => {
+  it('levels clips to the default game volume, and keeps a muted game silent', () => {
+    expect(ClipVolumeCompensation(0.5)).toBeCloseTo(1);
+    expect(ClipVolumeCompensation(1)).toBeCloseTo(0.5);
+    expect(ClipVolumeCompensation(0.25)).toBeCloseTo(4);
+    // very quiet: lifted 12 dB at most
+    expect(ClipVolumeCompensation(0.05)).toBe(4);
+    expect(ClipVolumeCompensation(0)).toBe(0);
+    expect(ClipVolumeCompensation(-1)).toBe(0);
+    expect(ClipVolumeCompensation(Number.NaN)).toBe(0);
+    // the engine's law: sounds scale with v, the master with min(1, 2v)
+    for (const v of [0.3, 0.5, 0.7, 0.9]) expect(ClipVolumeCompensation(v) * 2 * v * Math.min(1, 2 * v)).toBeCloseTo(1);
+  });
+
+  it('records sound only from a running audio context', () => {
+    expect(GetClipAudioSource()).toBeNull();
+    const context = { state: 'suspended', createMediaStreamDestination: () => null } as unknown as AudioContext;
+    const output = {} as AudioNode;
+    SetClipAudioSource(context, output);
+    expect(GetClipAudioSource()).toBeNull();
+    (context as unknown as { state: string }).state = 'running';
+    expect(GetClipAudioSource()).toEqual({ context, output });
+    SetClipAudioSource(null, null);
+    expect(GetClipAudioSource()).toBeNull();
   });
 });
 

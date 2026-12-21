@@ -1,7 +1,7 @@
 // The two big menu illustrations, drawn procedurally on a canvas (seeded, so reproducible):
 //  - megabackground01.jpg: a city at night with a floodlit stadium glowing over the river
 //    (title screen, menu backgrounds, the career "city" tab)
-//  - credits/bg.png: a striker in the spotlight on a floodlit pitch (title crossfade, credits,
+//  - credits/bg.jpg: a striker in the spotlight on a floodlit pitch (title crossfade, credits,
 //    "stadium" menu background; the CSS frames the player at ~78% / 64%)
 import { BALL_PATTERN_JS } from './marks.mjs';
 
@@ -310,9 +310,11 @@ async function draw() {
 // ------------------------------------------------------------------ striker in the spotlight
 
 const striker = {
-  path: 'menu/credits/bg.png',
+  path: 'menu/credits/bg.jpg',
   width: 1280,
   height: 1024,
+  format: 'jpeg',
+  quality: 84,
   html: `<canvas id="c" width="1280" height="1024"></canvas>`,
   script: `${SHARED_JS}${BALL_PATTERN_JS}
 async function draw() {

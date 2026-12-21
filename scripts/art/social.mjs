@@ -6,7 +6,7 @@
 import { C, mandarinIcon } from './common.mjs';
 import { scenes } from './scenes.mjs';
 
-const striker = scenes.find((a) => a.path === 'menu/credits/bg.png');
+const striker = scenes.find((a) => a.path === 'menu/credits/bg.jpg');
 
 const og = {
   path: 'og-image.jpg',

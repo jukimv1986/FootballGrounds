@@ -58,6 +58,8 @@ class FileSystemImpl {
   protected texts = new Map<string, string>();
   protected binaries = new Map<string, ArrayBuffer>();
   protected images = new Map<string, DecodedImage>();
+  /** NEW: loads in progress, so concurrent Preload() calls (background preload + match start) share them */
+  protected inflight = new Map<string, Promise<void>>();
   /** Node/test hook: synchronous reader returning file bytes, or null if missing */
   syncReader: ((path: string) => Uint8Array | null) | null = null;
 
@@ -150,7 +152,7 @@ class FileSystemImpl {
     const worker = async () => {
       while (index < todo.length) {
         const p = todo[index++];
-        await this.LoadOne(p);
+        await this.LoadShared(p);
         done++;
         onProgress?.(done, todo.length);
       }
@@ -166,6 +168,17 @@ class FileSystemImpl {
   IsLoaded(path: string): boolean {
     const p = normalize(path);
     return this.texts.has(p) || this.binaries.has(p) || this.images.has(p);
+  }
+
+  /** one load per file at a time: a second caller waits for the first one's download */
+  protected LoadShared(p: string): Promise<void> {
+    if (this.IsLoaded(p)) return Promise.resolve();
+    let pending = this.inflight.get(p);
+    if (!pending) {
+      pending = this.LoadOne(p).finally(() => this.inflight.delete(p));
+      this.inflight.set(p, pending);
+    }
+    return pending;
   }
 
   protected async LoadOne(p: string): Promise<void> {

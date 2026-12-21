@@ -540,3 +540,259 @@
   animation: replay-blink 1s steps(2, start) infinite;
 }
 @keyframes replay-blink { to { visibility: hidden; } }
+
+/* ----- goal clips (src/app/clips.ts) -----
+   In-match chip under the replay badge (src/app/replaydirector.ts): "Recording clip" while the
+   replay plays, then a "Share clip" button for a few seconds. Mouse / touch only: it never takes
+   the focus, so the keyboard keeps driving the match. */
+
+.clip-chip {
+  position: absolute;
+  top: calc(7% + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  font-family: var(--font-display, sans-serif);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.clip-chip--recording {
+  background: rgba(8, 14, 11, 0.55);
+  color: rgba(255, 255, 255, 0.8);
+}
+.clip-chip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff4d4d;
+  box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.25);
+}
+.clip-chip--ready {
+  overflow: hidden;
+  min-height: 44px;
+  padding: 0 20px 0 16px;
+  font-size: 15px;
+  background: linear-gradient(180deg, var(--accent, #3ddc84), var(--accent-strong, #22b86a));
+  color: var(--accent-ink, #062414);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: clip-chip-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.clip-chip--ready .icon {
+  width: 18px;
+  height: 18px;
+}
+.clip-chip--ready:hover {
+  filter: brightness(1.08);
+}
+.clip-chip--ready:active {
+  transform: translateX(-50%) scale(0.97);
+}
+.clip-chip__timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: rgba(6, 36, 20, 0.45);
+  transform-origin: left;
+  animation: clip-chip-timer var(--clip-chip-time, 10s) linear both;
+}
+@keyframes clip-chip-in { from { opacity: 0; transform: translate(-50%, -6px) scale(0.96); } }
+@keyframes clip-chip-timer { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .clip-chip--ready { animation: none; }
+}
+
+/* Clip list on the quick match result and career report screens (src/ui/clipshare.ts) */
+
+.clip-panel {
+  padding: 16px 20px;
+  animation: fade-up 0.5s 0.12s var(--ease-out) both;
+}
+.clip-panel--career {
+  padding: 16px 18px;
+  animation: none;
+}
+.clip-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.clip-panel-head .panel-title {
+  margin: 0;
+}
+.clip-panel-hint {
+  color: var(--text-dim);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+.clip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+}
+.clip-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'thumb thumb' 'meta share';
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.clip-thumb,
+.clip-video {
+  grid-area: thumb;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #000 center / cover no-repeat;
+}
+.clip-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+}
+.clip-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55));
+}
+.clip-thumb-play {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(8, 14, 11, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.clip-thumb-play .icon {
+  width: 20px;
+  height: 20px;
+  margin-left: 3px;
+  fill: currentColor;
+}
+.clip-thumb:hover .clip-thumb-play,
+.clip-thumb:focus-visible .clip-thumb-play {
+  transform: scale(1.08);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.clip-thumb-time {
+  position: absolute;
+  z-index: 1;
+  right: 8px;
+  bottom: 6px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.clip-video {
+  object-fit: contain;
+}
+.clip-meta {
+  grid-area: meta;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.clip-title {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.clip-sub {
+  color: var(--text-dim);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.clip-share {
+  grid-area: share;
+  min-height: 42px;
+  padding: 0 16px;
+}
+.clip-status {
+  margin: 10px 0 0;
+  color: var(--text-dim);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.clip-status[hidden] {
+  display: none;
+}
+/* short (landscape phone) and narrow screens: compact rows, thumbnail on the left */
+@media (max-height: 560px) and (min-width: 561px) {
+  .clip-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 8px; }
+  .clip-card { grid-template-columns: 150px minmax(0, 1fr) auto; grid-template-areas: 'thumb meta share'; padding: 8px; }
+}
+@media (max-width: 560px) {
+  .clip-list { gap: 8px; }
+  .clip-card { grid-template-columns: 132px minmax(0, 1fr); grid-template-areas: 'thumb meta' 'thumb share'; gap: 6px 12px; padding: 8px; }
+  .clip-share { justify-self: start; min-height: 38px; padding: 0 14px; }
+}
+@media (max-height: 560px), (max-width: 560px) {
+  .clip-thumb-play { width: 34px; height: 34px; }
+  .clip-thumb-play .icon { width: 15px; height: 15px; margin-left: 2px; }
+  .clip-title { font-size: 16px; }
+}
+/* the Select key hint on the in-match "Share clip" button: mouse / keyboard / pad screens only */
+.clip-chip__key {
+  display: none;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(6, 36, 20, 0.16);
+  border: 1px solid rgba(6, 36, 20, 0.35);
+  font-family: var(--font-body, sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .clip-chip__key { display: inline-block; }
+}

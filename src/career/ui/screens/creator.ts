@@ -1,23 +1,28 @@
 // Character creator: identity, appearance (with a live portrait painted from the game's skin
 // and hair textures), position/foot/talent/traits, the academy (country -> club, hometown) and
 // options. Builds the world for a fresh seed so the club list is exactly the career's world.
+// From a challenge link it starts with the sharer's seed and choices (a fresh name of the same
+// nationality: it is the friend's own player) under a "can you beat …?" banner.
 
 import { dataUrl, h } from '../../../ui/dom';
 import { back, type Screen } from '../../../ui/router';
 import { withNav } from '../../../ui/nav';
-import { screenFrame, showToast } from '../../../ui/widgets';
+import { screenFrame, showModal, showToast } from '../../../ui/widgets';
+import { track } from '../../../ui/analytics';
 import { GetDB } from '../../../game/globals';
 import type { DatabaseTables } from '../../../game/data/database';
 import { POSITION_NAMES, type Position } from '../../core/attributes';
 import { newCareer, previewWorld } from '../../core/career';
 import { COUNTRIES, NATIONS, nationName } from '../../core/data/geography';
 import { randomName } from '../../core/data/names';
-import { TALENTS, TRAITS, type CreatorInput, type Talent } from '../../core/footballer';
+import { TALENTS, TRAITS, creatorInputOf, type CreatorInput, type Talent } from '../../core/footballer';
+import { challengerName, describeSummary, type ChallengeSetup } from '../../core/challenge';
 import { Rng } from '../../core/rng';
-import { saveToSlot, type KV } from '../../core/save';
+import { listSlots, saveToSlot, type KV } from '../../core/save';
 import type { TraitKey, World } from '../../core/types';
 import { CareerApp } from '../app';
 import { HAIR_COLORS, HAIR_COLOR_NAMES, HAIR_STYLES, HAIR_STYLE_NAMES, avatar, clubCrestUrl, pill, stars } from '../components';
+import { cicon } from '../icons';
 
 const STEPS = ['Identity', 'Look', 'Player', 'Academy', 'Start'];
 const PITCH: Record<Position, [number, number]> = { GK: [90, 50], CB: [75, 50], LB: [70, 16], RB: [70, 84], DM: [60, 50], CM: [47, 50], AM: [34, 50], LM: [30, 16], RM: [30, 84], CF: [15, 50] };
@@ -31,13 +36,13 @@ function dbTables(): DatabaseTables | null {
   }
 }
 
-export function createCreatorScreen(kv: KV | null, slot: number): Screen {
-  const seed = Math.floor(Math.random() * 2 ** 31);
+export function createCreatorScreen(kv: KV | null, slot: number, challenge?: ChallengeSetup): Screen {
+  const seed = challenge?.seed ?? Math.floor(Math.random() * 2 ** 31);
   const db = dbTables();
   const world: World = previewWorld(seed, db);
   const rng = new Rng(seed);
-  const nat = 'ENG';
-  const name = randomName(rng, nat);
+  const nat = challenge?.input.nat ?? 'ENG';
+  const name = randomName(challenge ? new Rng(Math.random() * 1e9) : rng, nat);
   const input: CreatorInput & { hometown: number | null; country: string } = {
     first: name.first,
     last: name.last,
@@ -72,6 +77,57 @@ export function createCreatorScreen(kv: KV | null, slot: number): Screen {
     input.clubId = list[Math.min(list.length - 1, Math.floor(list.length * 0.35))].id;
   };
   pickDefaultClub();
+  if (challenge) applyChallenge(challenge);
+
+  /** the sharer's choices, checked against this world (a link from another game version may not fit) */
+  function applyChallenge(c: ChallengeSetup): void {
+    const academy = world.clubs[c.input.clubId];
+    Object.assign(input, creatorInputOf({ ...c.input, first: input.first, last: input.last }));
+    if (academy) {
+      input.country = academy.countryKey;
+      const home = c.hometown === null ? undefined : world.cities[c.hometown];
+      input.hometown = home && home.countryKey === academy.countryKey ? home.id : null;
+    } else {
+      showToast('The academy from this challenge is not in this version of the game: pick one yourself', 'warn', 5000);
+      pickDefaultClub();
+    }
+  }
+
+  /** still exactly the challenge's start (the name is free)? */
+  const sameStart = () => {
+    if (!challenge) return false;
+    const a = creatorInputOf({ ...input, first: '', last: '' });
+    const b = creatorInputOf({ ...challenge.input, first: '', last: '' });
+    const home = (h: number | null) => (h === null || h === world.clubs[input.clubId]?.cityId ? null : h);
+    return JSON.stringify(a) === JSON.stringify(b) && home(input.hometown) === home(challenge.hometown);
+  };
+
+  const challengeBanner = () => {
+    if (!challenge) return null;
+    const rival = challengerName(challenge);
+    const club = world.clubs[challenge.input.clubId];
+    const same = sameStart();
+    return h(
+      'section',
+      { class: 'cc-challenge', role: 'note' },
+      h('span', { class: 'cc-challenge-icon', 'aria-hidden': 'true' }, cicon('trophy')),
+      h(
+        'div',
+        { class: 'cc-challenge-main' },
+        h('div', { class: 'cc-kicker' }, 'Challenge'),
+        h('strong', { class: 'cc-challenge-title' }, `Can you beat ${rival}'s career?`),
+        challenge.summary ? h('span', { class: 'cc-challenge-score' }, `${rival}: ${describeSummary(challenge.summary, { position: challenge.input.pos })}`) : null,
+        h(
+          'span',
+          { class: `cc-challenge-note ${same ? '' : 'is-changed'}` },
+          same
+            ? `Same world, same start: ${POSITION_NAMES[challenge.input.pos]} · ${TALENTS.find((t) => t.key === challenge.input.talent)?.name ?? ''}${club ? ` · ${club.name} academy` : ''}. Choose your own name — or kick off right away.`
+            : 'You changed the setup, so it is no longer the same start. That is allowed — but it is not quite the same challenge.',
+        ),
+      ),
+      step < STEPS.length - 1 ? h('button', { class: 'btn btn--ghost cc-btn-sm cc-challenge-skip', type: 'button', onclick: () => go(STEPS.length - 1) }, h('span', {}, 'Skip to kick-off'), cicon('next')) : null,
+    );
+  };
 
   const preview = () => {
     const club = world.clubs[input.clubId];
@@ -237,8 +293,27 @@ export function createCreatorScreen(kv: KV | null, slot: number): Screen {
       go(0);
       return;
     }
+    // never overwrite another career without asking (all slots full)
+    const taken = kv ? listSlots(kv)[slot] : null;
+    if (taken) {
+      showModal({
+        title: `Replace ${taken.name}?`,
+        kicker: `Slot ${slot + 1}`,
+        body: ['All save slots are in use. Starting this career replaces the one in this slot — export it from the career menu first if you want to keep it.'],
+        actions: [
+          { label: 'Replace it', kind: 'danger', onClick: () => begin() },
+          { label: 'Cancel', kind: 'ghost' },
+        ],
+      });
+      return;
+    }
+    begin();
+  }
+
+  function begin(): void {
     const club = world.clubs[input.clubId];
-    const state = newCareer(input, { seed, db, hometown: input.hometown ?? club.cityId });
+    if (challenge) track('challenge_career_started', { same: sameStart() });
+    const state = newCareer(input, { seed, db, hometown: input.hometown ?? club.cityId, challenge: challenge ? { name: challengerName(challenge), summary: challenge.summary } : undefined });
     if (kv) {
       try {
         saveToSlot(kv, slot, state);
@@ -262,7 +337,7 @@ export function createCreatorScreen(kv: KV | null, slot: number): Screen {
       steps: { labels: STEPS, active: step },
       background: 'city',
       onBack: () => (step > 0 ? go(step - 1) : back()),
-      body: [h('div', { class: 'cc-creator' }, h('div', { class: 'cc-creator-main' }, stepBody()), preview())],
+      body: [challengeBanner(), h('div', { class: 'cc-creator' }, h('div', { class: 'cc-creator-main' }, stepBody()), preview())],
       actions: [
         step > 0 ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => go(step - 1) }, h('span', {}, 'Back')) : null,
         step < STEPS.length - 1 ? h('button', { class: 'btn btn--primary', type: 'button', onclick: () => go(step + 1), 'data-nav-default': true }, h('span', {}, 'Next')) : h('button', { class: 'btn btn--primary btn--kickoff', type: 'button', onclick: start, 'data-nav-default': true }, h('span', {}, 'Start career')),

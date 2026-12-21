@@ -63,6 +63,20 @@ describe('FileSystem after the game was redeployed', () => {
     expect(IsAssetsUpdatedError(error)).toBe(true);
   });
 
+  it('shares one download between concurrent loads of the same file (background preload + match start)', async () => {
+    FileSystem.SetManifest(['media/shared.json'], ['dddd'], 'v');
+    let fetches = 0;
+    vi.stubGlobal('fetch', async () => {
+      fetches++;
+      await new Promise((r) => setTimeout(r, 10));
+      return response(200, '{"ok":true}');
+    });
+    await Promise.all([FileSystem.Preload(['media/shared.json']), FileSystem.Preload(['media/shared.json'])]);
+    expect(fetches).toBe(1);
+    expect(FileSystem.GetText('media/shared.json')).toBe('{"ok":true}');
+    FileSystem.Purge((p) => p === 'media/shared.json');
+  });
+
   it('keeps a plain error for a missing file when the game was not updated', async () => {
     FileSystem.SetManifest(['media/missing.png'], ['cccc'], 'same-version');
     const same = JSON.stringify({ version: 'same-version', files: ['media/missing.png'], hashes: ['cccc'] });

@@ -1,6 +1,7 @@
 // Match report: score, headline, timeline of events, your stats and rating, man of the match,
 // team stats and the other results of the day.
 
+import { createGoalClipPanel } from '../../../ui/clipshare';
 import { h } from '../../../ui/dom';
 import type { Screen } from '../../../ui/router';
 import { withNav } from '../../../ui/nav';
@@ -21,7 +22,9 @@ export function createReportScreen(app: CareerApp, r: MatchReport, note?: string
     app.show();
     if (s.events.pending) setTimeout(() => showEventDialog(app), 150);
   };
-  const screen = withNav({ el }, { onBack: done });
+  // NEW: goal clips recorded during the 3D match, with share buttons (freed when the report closes)
+  const clips = r.played3D ? createGoalClipPanel({ variant: 'career', releaseOnDispose: true }) : null;
+  const screen = withNav({ el, onHide: () => clips?.dispose() }, { onBack: done });
   const u = r.user;
   const us = r.userSide;
   const gf = us === 0 ? r.hg : r.ag;
@@ -92,6 +95,7 @@ export function createReportScreen(app: CareerApp, r: MatchReport, note?: string
           h('p', {}, h('strong', {}, 'Player of the match: '), r.motmName),
           others.length ? h('div', {}, h('h4', { class: 'cc-h4' }, 'Other results'), h('ul', { class: 'cc-list' }, ...others.map((f) => h('li', {}, `${teamName(s, f.home, f.youth)} ${f.hg}-${f.ag} ${teamName(s, f.away, f.youth)}`)))) : null,
         ),
+        clips?.el ?? null,
       ),
       h('div', { class: 'cc-screen-actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: done, 'data-nav-default': true }, h('span', {}, 'Continue'))),
     ),

@@ -4,6 +4,7 @@
 
 import type { Slot } from './dates';
 import type { Position, Stats } from './attributes';
+import type { CreatorInput } from './footballer';
 
 export type Id = number;
 export type RGB = [number, number, number];
@@ -654,6 +655,35 @@ export interface CareerSettings {
   matchDuration: number | null;
 }
 
+/** what the player chose in the character creator (challenge links recreate the same start) */
+export interface CareerOrigin {
+  input: CreatorInput;
+  /** city his family lives in */
+  hometown: Id;
+}
+
+/** what a career achieved, as carried by a challenge link (senior club totals, see challenge.ts) */
+export interface ChallengeSummary {
+  seasons: number;
+  apps: number;
+  goals: number;
+  assists: number;
+  trophies: number;
+  awards: number;
+  caps: number;
+  peak: number;
+  /** legacy score (final when retired, running otherwise) */
+  score: number;
+  retired: boolean;
+}
+
+/** a career started from a "can you beat my career?" link: who set it and what they achieved */
+export interface CareerChallenge {
+  /** the in-game name of the sharer's footballer */
+  name: string;
+  summary: ChallengeSummary | null;
+}
+
 export interface CareerState {
   version: number;
   id: string;
@@ -690,4 +720,8 @@ export interface CareerState {
   timeline: { day: number; slot: Slot; text: string; tone?: 'good' | 'bad' | 'info' }[];
   /** career milestones reached: key -> day (see milestones.ts; missing in old saves) */
   milestones?: Record<string, number>;
+  /** the creator's choices (missing in old saves) */
+  origin?: CareerOrigin;
+  /** set when the career was started from a challenge link */
+  challenge?: CareerChallenge;
 }

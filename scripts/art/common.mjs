@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 
 export const ROOT = new URL('../../', import.meta.url).pathname;
+export const PUBLIC = ROOT + 'public/';
 export const MEDIA = ROOT + 'public/data/media/';
 
 const fontDir = MEDIA + 'fonts/alegreya/';

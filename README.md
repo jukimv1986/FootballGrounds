@@ -26,9 +26,15 @@ npm run dev          # then open http://localhost:5173
 (Or download the repository as a ZIP from GitHub, unzip it and run the last two commands in that
 folder.) `npm run build` produces a static site in `dist/` that can be hosted anywhere.
 
-- **Career**: create your footballer and live his career (see below).
+- **Career**: create your footballer and live his career (see below). Share a season or legacy
+  card, or send a "can you beat my career?" link that starts a friend on the same setup.
+- **Daily challenge**: one short scenario a day, the same for everyone ("1–0 down at 80', win it"),
+  with streaks and a shareable result.
 - **Quick match**: pick two clubs, kits and controllers and play a match.
+- **Goal clips**: every goal replay is saved as a short video you can share.
 - **Settings**: graphics quality, audio, camera, gameplay and key bindings.
+
+After the first visit the game loads from the browser's cache and also works offline.
 
 Controls (keyboard, rebindable in Settings → Controls):
 

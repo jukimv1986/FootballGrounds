@@ -14,6 +14,10 @@ import type { CareerState, Contract, Footballer, TraitKey } from './types';
 
 export type Talent = 'grafter' | 'promising' | 'wonderkid';
 
+/** the creator's appearance choices (textures under media/objects/players/textures) */
+export const HAIR_STYLES = ['short01', 'short02', 'medium01', 'medium02', 'long01', 'bald'] as const;
+export const HAIR_COLORS = ['black', 'brown', 'darkblonde', 'blonde', 'red'] as const;
+
 export interface CreatorInput {
   first: string;
   last: string;
@@ -35,6 +39,31 @@ export interface CreatorInput {
   romance: boolean;
   difficulty: 'easy' | 'normal' | 'hard';
   shirt: number;
+}
+
+/** a clean copy of the creator's fields (the creator screen keeps extra UI state on its object) */
+export function creatorInputOf(x: CreatorInput): CreatorInput {
+  return {
+    first: x.first,
+    last: x.last,
+    nat: x.nat,
+    age: x.age,
+    birthMonth: x.birthMonth,
+    birthDay: x.birthDay,
+    pos: x.pos,
+    foot: x.foot,
+    height: x.height,
+    weight: x.weight,
+    skin: x.skin,
+    hair: x.hair,
+    hairColor: x.hairColor,
+    traits: [...x.traits],
+    talent: x.talent,
+    clubId: x.clubId,
+    romance: x.romance,
+    difficulty: x.difficulty,
+    shirt: x.shirt,
+  };
 }
 
 export const TRAITS: { key: TraitKey; name: string; desc: string; excludes?: TraitKey[] }[] = [

@@ -129,13 +129,14 @@ export class Gui2ScoreBoard extends Gui2View {
     if (this.timeCaption) this.timeCaption.textContent = timeStr;
   }
 
-  SetGoalCount(teamID: number, goalCount: number): void {
+  /** NEW: flash = false sets the score without the goal flash (a scenario's starting score) */
+  SetGoalCount(teamID: number, goalCount: number, flash = true): void {
     const previous = this.goalCount[teamID];
     this.goalCount[teamID] = goalCount;
     // PORT: C++ padded the count with a space for the fixed-width caption; the DOM centers it
     const caption = this.goalCountCaption[teamID];
     if (caption) caption.textContent = String(goalCount);
-    if (goalCount > previous && this.element) {
+    if (flash && goalCount > previous && this.element) {
       // goal: flash the score
       this.element.classList.remove('is-goal');
       void this.element.offsetWidth;

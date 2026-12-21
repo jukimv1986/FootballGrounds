@@ -10,11 +10,13 @@
 //   engine/    bridge to the 3D engine: DB registration, kit textures, PLAY flow.
 //   ui/        DOM screens (router screens + in-shell tabs), styles in career.css.
 //
-// The main menu calls openCareerMenu().
+// The main menu calls openCareerMenu(); a challenge link (?career=<code>, src/ui/deeplinks.ts)
+// calls openCareerFromLink().
 
 import './career.css';
 
 export { openCareerMenu } from './ui/screens/menu';
+export { openCareerFromLink } from './ui/sharing';
 export { CareerApp } from './ui/app';
 export { newCareer, advanceSlot, advanceDay, advanceToNextMatch } from './core/career';
 export { autoPlay } from './core/autoplay';

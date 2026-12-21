@@ -4,8 +4,12 @@
 // ported GameplayFootball match (src/game) with the Three.js renderer until full time, and
 // resolves with the result. Career mode uses `lockedPlayerDatabaseID` for "be a pro" matches:
 // the human controls only that one player, the camera follows him, and his stats are returned.
+// The daily challenge uses `scenario`: the match starts at a given minute and score.
 
 import type { SideSelection } from '../game/menu/menutask';
+import type { MatchScenario } from '../game/data/matchdata';
+
+export type { MatchScenario };
 
 export interface PlayerMatchStats {
   playerDatabaseID: number;
@@ -62,6 +66,15 @@ export interface MatchSessionOptions {
   difficulty?: number;
   /** caption shown on the loading screen, e.g. "League matchday 12" */
   title?: string;
+  /**
+   * start from a scenario instead of a 0-0 kick-off: the score and the match minute when play
+   * starts (e.g. 0-1 at 80'). The scoreboard shows them from the first frame and full time comes at
+   * 90' as usual; matchDuration still sets how fast the clock runs. Events and stats only cover the
+   * minutes played; homeGoals/awayGoals in the result include the starting score.
+   */
+  scenario?: MatchScenario;
+  /** message shown over the pitch when play starts (e.g. the daily challenge's goal) */
+  intro?: string;
   /** progress callback while assets load (0 .. 1) */
   onLoadProgress?: (fraction: number) => void;
 }

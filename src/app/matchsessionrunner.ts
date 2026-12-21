@@ -228,6 +228,7 @@ class MatchSession {
     this.overrides.Set('match_duration', options.matchDuration, _default_MatchDuration);
     this.overrides.Set('match_difficulty', options.difficulty, _default_Difficulty);
     this.matchData = new MatchData(options.homeTeamDatabaseID, options.awayTeamDatabaseID);
+    if (options.scenario) this.matchData.SetScenario(options.scenario);
     menuTask.SetMatchData(this.matchData);
     menuTask.SetControllerSetup(options.sides);
     menuTask.SetTeamKitNum(0, options.homeKit ?? 1);
@@ -269,6 +270,7 @@ class MatchSession {
     SetTouchControlsVisible(true);
     SetKeyboardCapture(true);
     this.audio?.Resume();
+    if (options.intro) this.overlay?.Toast(options.intro, { kind: 'info', duration_ms: 5000 });
     if (typeof window !== 'undefined') {
       const onConnected = () => this.overlay?.Toast('Controller connected', { kind: 'info' });
       const onDisconnected = () => {
@@ -516,6 +518,7 @@ export async function SimulateMatch(options: MatchSessionOptions, maxSteps = 2_0
   overrides.Set('match_duration', options.matchDuration, _default_MatchDuration);
   overrides.Set('match_difficulty', options.difficulty, _default_Difficulty);
   const matchData = new MatchData(options.homeTeamDatabaseID, options.awayTeamDatabaseID);
+  if (options.scenario) matchData.SetScenario(options.scenario);
   menuTask.SetMatchData(matchData);
   menuTask.SetControllerSetup(options.sides);
   menuTask.SetTeamKitNum(0, options.homeKit ?? 1);

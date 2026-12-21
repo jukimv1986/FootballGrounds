@@ -1,5 +1,6 @@
 // Retirement & legacy: the story of the whole career — seasons, trophies, awards, caps, records,
-// money, the people who were there — and what he does next. Adds the career to the hall of fame.
+// money, the people who were there — and what he does next. Adds the career to the hall of fame,
+// settles a challenge the career was started from, and shares the legacy card / a challenge link.
 
 import { h } from '../../../ui/dom';
 import type { Screen } from '../../../ui/router';
@@ -14,7 +15,9 @@ import { MILESTONES, milestoneCount, milestonesOf } from '../../core/milestones'
 import { addToHallOfFame, loadHallOfFame } from '../../core/save';
 import type { StatLine } from '../../core/types';
 import type { CareerApp } from '../app';
+import { challengeVerdict, describeSummary, summaryOf } from '../../core/challenge';
 import { avatar, card, honoursList, keyValue, money, ovrBadge, pill, table } from '../components';
+import { shareActions } from '../sharing';
 import { openCareerMenu, showHallOfFame } from './menu';
 
 function milestonesCard(s: CareerApp['state']): HTMLElement {
@@ -24,6 +27,23 @@ function milestonesCard(s: CareerApp['state']): HTMLElement {
   return card(`Milestones · ${count.got} of ${count.total}`, [
     reached.length ? h('div', { class: 'cc-pills cc-legacy-miles' }, ...reached.map((m) => pill(`${m.tier === 3 ? '★ ' : ''}${m.name}`, m.tier === 3 ? 'gold' : m.tier === 2 ? 'info' : 'dim'))) : h('p', { class: 'cc-dim' }, 'No milestones reached.'),
   ]);
+}
+
+/** a career started from a challenge link: did it beat the sharer's? */
+function challengeResult(s: CareerApp['state']): HTMLElement | null {
+  const c = s.challenge;
+  if (!c?.summary) return null;
+  const mine = summaryOf(s);
+  const v = challengeVerdict(mine, c.summary);
+  return h(
+    'section',
+    { class: `cc-card cc-challenge-result ${v.beat ? 'is-won' : ''}` },
+    h('div', { class: 'cc-kicker' }, `Challenge · ${c.name}`),
+    h('h2', {}, v.beat ? `You beat ${c.name}'s career!` : `${c.name}'s career still stands`),
+    h('p', {}, `Legacy score ${mine.score.toLocaleString('en')} vs ${c.summary.score.toLocaleString('en')}${c.summary.retired ? '' : ` (${c.name} after ${c.summary.seasons} ${c.summary.seasons === 1 ? 'season' : 'seasons'})`}.`),
+    h('p', { class: 'cc-dim' }, `${c.name}: ${describeSummary(c.summary, { position: s.user.pos })}`),
+    h('p', { class: 'cc-dim' }, `You: ${describeSummary(mine, { position: s.user.pos })}`),
+  );
 }
 
 export function createRetirementScreen(app: CareerApp): Screen {
@@ -58,6 +78,7 @@ export function createRetirementScreen(app: CareerApp): Screen {
         ),
       ),
       h('section', { class: 'cc-card cc-legacy-next' }, h('div', { class: 'cc-kicker' }, 'What happens next'), h('h2', {}, L.next), h('p', {}, L.nextDetail)),
+      challengeResult(s),
       h(
         'div',
         { class: 'cc-grid cc-grid--3' },
@@ -77,7 +98,7 @@ export function createRetirementScreen(app: CareerApp): Screen {
           { highlight: (i) => u.history[i] === bestSeason },
         ),
       ]),
-      h('div', { class: 'cc-screen-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => showHallOfFame(app.kv) }, h('span', {}, 'Hall of fame')), h('button', { class: 'btn btn--primary', type: 'button', onclick: () => openCareerMenu(), 'data-nav-default': true }, h('span', {}, 'Career menu'))),
+      h('div', { class: 'cc-screen-actions' }, ...shareActions(app, 'legacy'), h('button', { class: 'btn', type: 'button', onclick: () => showHallOfFame(app.kv) }, h('span', {}, 'Hall of fame')), h('button', { class: 'btn btn--primary', type: 'button', onclick: () => openCareerMenu(), 'data-nav-default': true }, h('span', {}, 'Career menu'))),
     ),
   );
   return screen;

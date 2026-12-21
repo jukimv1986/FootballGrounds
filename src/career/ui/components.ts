@@ -219,8 +219,7 @@ export function crest(state: CareerState, id: Id, size: 'xs' | 'sm' | 'md' | 'lg
 const SKIN_BASE: Record<number, string> = { 1: '#e4b9a3', 2: '#b79784', 3: '#907360', 4: '#664a37' };
 const HAIR_BASE: Record<string, string> = { black: '#1d1812', brown: '#5e3c26', darkblonde: '#4f4128', blonde: '#b79963', red: '#8a4a33' };
 
-export const HAIR_STYLES = ['short01', 'short02', 'medium01', 'medium02', 'long01', 'bald'] as const;
-export const HAIR_COLORS = ['black', 'brown', 'darkblonde', 'blonde', 'red'] as const;
+export { HAIR_STYLES, HAIR_COLORS } from '../core/footballer';
 export const HAIR_STYLE_NAMES: Record<string, string> = { bald: 'Shaved', short01: 'Buzz cut', short02: 'Short', medium01: 'Textured', medium02: 'Curly', long01: 'Long' };
 export const HAIR_COLOR_NAMES: Record<string, string> = { black: 'Black', brown: 'Brown', darkblonde: 'Dark blonde', blonde: 'Blonde', red: 'Red' };
 
@@ -253,22 +252,35 @@ let avatarSeq = 0;
 
 /** SVG portrait: skin and hair are painted with the game's textures over a base tint */
 export function avatar(look: Look, size = 120): SVGSVGElement {
-  const id = `av${avatarSeq++}`;
-  const skinTex = dataUrl(`media/objects/players/textures/skin0${Math.max(1, Math.min(4, look.skin))}.png`);
-  const hairTex = dataUrl(`media/objects/players/textures/hair/${look.hairColor}.png`);
+  const [skinTex, hairTex] = avatarTexturePaths(look).map((p) => dataUrl(p));
+  const wrapper = document.createElement('span');
+  wrapper.innerHTML = avatarMarkup(look, { id: `av${avatarSeq++}`, skinTex, hairTex, width: size });
+  return wrapper.firstElementChild as SVGSVGElement;
+}
+
+/** data paths of the skin and hair textures a portrait uses */
+export function avatarTexturePaths(look: Look): [string, string] {
+  return [`media/objects/players/textures/skin0${Math.max(1, Math.min(4, look.skin))}.png`, `media/objects/players/textures/hair/${look.hairColor}.png`];
+}
+
+/**
+ * The portrait's SVG markup (120 x 140 view box). The career cards draw it on a canvas, so the
+ * textures can be given as data: URLs and the tinted backdrop left out.
+ */
+export function avatarMarkup(look: Look, o: { id: string; skinTex: string; hairTex: string; width: number; backdrop?: boolean }): string {
+  const id = o.id;
   const skin = SKIN_BASE[look.skin] ?? SKIN_BASE[1];
   const hair = HAIR_BASE[look.hairColor] ?? HAIR_BASE.black;
   const [c1, c2] = look.shirt ?? [[40, 120, 80], [240, 240, 240]];
   const hp = hairPath(look.hair);
-  const wrapper = document.createElement('span');
-  wrapper.innerHTML = `<svg class="cc-avatar" viewBox="0 0 120 140" width="${size}" height="${Math.round(size * 1.1667)}" role="img" aria-label="Player portrait">
+  return `<svg class="cc-avatar" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" width="${o.width}" height="${Math.round(o.width * 1.1667)}" role="img" aria-label="Player portrait">
   <defs>
-    <pattern id="${id}s" patternUnits="userSpaceOnUse" width="16" height="16"><rect width="16" height="16" fill="${skin}"/><image href="${skinTex}" width="16" height="16" opacity="0.55" preserveAspectRatio="none"/></pattern>
-    <pattern id="${id}h" patternUnits="userSpaceOnUse" width="24" height="24"><rect width="24" height="24" fill="${hair}"/><image href="${hairTex}" width="24" height="24" opacity="0.6" preserveAspectRatio="none"/></pattern>
+    <pattern id="${id}s" patternUnits="userSpaceOnUse" width="16" height="16"><rect width="16" height="16" fill="${skin}"/><image href="${o.skinTex}" width="16" height="16" opacity="0.55" preserveAspectRatio="none"/></pattern>
+    <pattern id="${id}h" patternUnits="userSpaceOnUse" width="24" height="24"><rect width="24" height="24" fill="${hair}"/><image href="${o.hairTex}" width="24" height="24" opacity="0.6" preserveAspectRatio="none"/></pattern>
     <radialGradient id="${id}bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="${rgb(c1, 0.55)}"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
     <linearGradient id="${id}sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.28"/></linearGradient>
   </defs>
-  <rect width="120" height="140" rx="14" fill="url(#${id}bg)"/>
+  ${o.backdrop === false ? '' : `<rect width="120" height="140" rx="14" fill="url(#${id}bg)"/>`}
   <path d="M10 140c2-22 16-34 34-38l16 10 16-10c18 4 32 16 34 38z" fill="${rgb(c1)}"/>
   <path d="M44 102l16 12 16-12-4-4-12 8-12-8z" fill="${rgb(c2)}"/>
   <path d="M10 140c2-22 16-34 34-38l16 10 16-10c18 4 32 16 34 38z" fill="url(#${id}sh)"/>
@@ -286,7 +298,6 @@ export function avatar(look: Look, size = 120): SVGSVGElement {
   <path d="M52 80c5 3 11 3 16 0" stroke="#5a2f2a" stroke-opacity="0.7" stroke-width="2" fill="none" stroke-linecap="round"/>
   ${hp ? `<path d="${hp}" fill="url(#${id}h)"/>` : `<path d="M36 44c4-16 14-24 24-24s20 8 24 24c-6-6-14-9-24-9s-18 3-24 9z" fill="${hair}" opacity="0.18"/>`}
 </svg>`;
-  return wrapper.firstElementChild as SVGSVGElement;
 }
 
 /** small shirt glyph in club colors */

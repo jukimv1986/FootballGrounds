@@ -1,6 +1,7 @@
 // Title screen / main menu (C++ menu/mainmenu: Match, Cup, League, Editor, Settings, Credits,
-// Exit). The browser build offers Career, Quick Match, Settings and Credits. The career mode
-// (src/career) is loaded lazily, so the menus keep working while it is not available.
+// Exit). The browser build offers Career, Daily Challenge, Quick Match, Settings and Credits. The
+// career mode (src/career) and the daily challenge (./daily.ts) are loaded lazily, so the menus
+// keep working while they are not available.
 
 import { dataUrl, h } from '../dom';
 import { icon } from '../icons';
@@ -17,6 +18,19 @@ export const APP_VERSION = '0.1.0';
 // the career mode is written in parallel; import it lazily so a missing/broken module only
 // disables the Career entry (import.meta.glob resolves to {} while src/career/index.ts is absent)
 const careerModules = import.meta.glob<{ openCareerMenu?: () => void }>('../../career/index.ts');
+
+// the daily challenge is its own chunk (the ?daily deep link loads it lazily too)
+const loadDaily = () => import('./daily');
+
+async function openDaily(): Promise<void> {
+  try {
+    (await loadDaily()).openDailyChallenge();
+  } catch (e) {
+    console.error('daily challenge failed to load', e);
+    if (await IsGameUpdatedError(e)) showGameUpdated('Daily challenge');
+    else showToast('The daily challenge could not be opened.', 'warn');
+  }
+}
 
 async function openCareer(): Promise<void> {
   const loader = Object.values(careerModules)[0];
@@ -57,12 +71,15 @@ interface MenuEntry {
   sub: string;
   icon: string;
   primary?: boolean;
+  /** small chip after the label (e.g. the daily challenge number) */
+  badge?: string;
   run: () => void;
 }
 
 export function createTitleScreen(): Screen {
   const entries: MenuEntry[] = [
     { id: 'career', label: 'Career', sub: 'From youngster to legend — your life on and off the pitch', icon: 'career', primary: true, run: () => void openCareer() },
+    { id: 'daily', label: 'Daily Challenge', sub: 'A new late-game scenario every day', icon: 'calendar', badge: '', run: () => void openDaily() },
     { id: 'quickmatch', label: 'Quick Match', sub: 'Pick two clubs and kick off', icon: 'ball', run: () => openQuickMatch() },
     { id: 'settings', label: 'Settings', sub: 'Graphics · Audio · Camera · Gameplay · Controls', icon: 'settings', run: () => pushScreen(createSettingsScreen()) },
     { id: 'credits', label: 'Credits', sub: 'The people behind the game', icon: 'credits', run: () => pushScreen(createCreditsScreen()) },
@@ -83,7 +100,12 @@ export function createTitleScreen(): Screen {
           'data-nav-default': i === 0 ? true : undefined,
         },
         h('span', { class: 'menu-item-icon' }, icon(e.icon)),
-        h('span', { class: 'menu-item-text' }, h('span', { class: 'menu-item-label' }, e.label), h('span', { class: 'menu-item-sub' }, e.sub)),
+        h(
+          'span',
+          { class: 'menu-item-text' },
+          h('span', { class: 'menu-item-label' }, e.label, e.badge !== undefined ? h('span', { class: 'menu-item-badge' }, e.badge) : null),
+          h('span', { class: 'menu-item-sub' }, e.sub),
+        ),
         h('span', { class: 'menu-item-chevron' }, icon('chevron')),
       ),
     ),
@@ -129,6 +151,20 @@ export function createTitleScreen(): Screen {
       ),
     ),
   );
+
+  // today's challenge number and whether it is done
+  void loadDaily()
+    .then((daily) => {
+      const info = daily.dailyMenuInfo();
+      const item = menu.querySelector<HTMLElement>('[data-id="daily"]');
+      if (!item) return;
+      const badge = item.querySelector('.menu-item-badge');
+      if (badge) badge.textContent = info.done ? `#${info.number} ${info.success ? '✓' : '✕'}` : `#${info.number}`;
+      item.classList.toggle('is-done', info.done);
+      const sub = item.querySelector('.menu-item-sub');
+      if (sub) sub.textContent = info.sub;
+    })
+    .catch(() => undefined);
 
   let timer = 0;
   return withNav(
